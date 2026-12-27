@@ -151,6 +151,18 @@ def run(archive: Path, folder: Path) -> None:
         assert expected["custom_rules"]["finding"] in result["findings"], result
         print("  ok  applies custom rules")
 
+        if descriptor["custom_rules"].get("layers"):
+            # From the general folder to the specific one, with one in between that does not exist.
+            folders = [fixtures / "custom-rules", folder / "missing", fixtures / "override-rules"]
+            for order, threshold in ((folders, "override_rules"), (folders[::-1], "custom_rules")):
+                layered = Engine(package, state, home, *(value for path in order for value in ("--rules", str(path))))
+                layered.start()
+                result = layered.check(1, NORMAL)
+                layered.stop()
+                assert result["score"]["threshold"] == expected[threshold]["threshold"], result
+                assert expected["custom_rules"]["finding"] in result["findings"], result
+            print("  ok  adds up several rules folders, where the last one wins")
+
         def validate(rules: Path, *arguments: str) -> dict:
             """Return what the engine says of a rules folder; it exits after answering."""
             engine = Engine(package, state, home, "--rules", str(rules), *arguments, "--validate")

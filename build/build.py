@@ -1,9 +1,10 @@
-"""Build the archives of the engines for the system this runs on, and check them."""
+"""Build the archives of every engine and version for the system this runs on, and check them."""
 
 import argparse
 import platform
 import sys
 
+from engine import versions_of
 from spamassassin import SpamAssassin
 
 #: Every engine of the repository. A release builds all of them.
@@ -13,18 +14,22 @@ SYSTEMS = {("Darwin", "arm64"): "macos-arm64", ("Windows", "AMD64"): "windows-x8
 
 
 def main() -> None:
-    """Build one engine, or all of them, and stop at the first that fails its checks."""
+    """Build what was asked for, or everything, and stop at the first archive that fails its checks."""
     if sys.version_info < (3, 12):
         raise SystemExit("Python 3.12 or later is needed, for example python3.13 build/build.py")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", nargs="?", choices=sorted(ENGINES), help="only this one; without it, all of them")
-    chosen = parser.parse_args().engine
+    parser.add_argument("version", nargs="?", help="only this version of the engine; without it, all of them")
+    options = parser.parse_args()
+    if options.version and options.version not in versions_of(options.engine):
+        raise SystemExit(f"{options.engine} has no version {options.version}: {', '.join(versions_of(options.engine))}")
     system = SYSTEMS.get((platform.system(), platform.machine()))
     if system is None:
         raise SystemExit(f"unsupported system: {platform.system()} {platform.machine()}")
-    for name in [chosen] if chosen else sorted(ENGINES):
-        engine = ENGINES[name](system)
-        engine.check(engine.build())
+    for name in [options.engine] if options.engine else sorted(ENGINES):
+        for version in [options.version] if options.version else versions_of(name):
+            engine = ENGINES[name](version, system)
+            engine.check(engine.build())
 
 
 if __name__ == "__main__":

@@ -21,11 +21,12 @@ release v0.1.0 ── catalog.json ───────► copied into its sour
 | Word | Meaning |
 |---|---|
 | **Engine** | A spam filter with the small program that translates it to our protocol, such as SpamAssassin |
-| **Descriptor** | `engine.json`: the engine's name, version, what its score means, which rule files it reads |
+| **Descriptor** | `engine.json`: the engine's name, what its score means, which rule files it reads |
 | **Package** | The folder with everything an engine needs to run, its interpreter included |
 | **Archive** | A package for one system, compressed: `spamassassin-4.0.3-1-macos-arm64.tar.zst` |
+| **Version** | A version of the filter, such as SpamAssassin 4.0.3. Each has its own archives. Sandpost can keep several downloaded and runs the one that people choose |
 | **Revision** | Which package of the same engine version it is: the last number of `4.0.3-1` |
-| **Catalog** | `catalog.json`: every engine of a release with the address, size and SHA-256 of its archives |
+| **Catalog** | `catalog.json`: every engine and version of a release with the address, size and SHA-256 of its archives |
 | **Release** | A version of the whole repository, such as `v0.1.0`: all the archives and their catalog |
 
 ## Why it works this way

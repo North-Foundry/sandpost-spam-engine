@@ -1,5 +1,7 @@
 """What building any engine has in common."""
 
+from __future__ import annotations
+
 import json
 import shutil
 import subprocess
@@ -11,20 +13,39 @@ from tools import checksum, write_archive
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def versions_of(name: str) -> list[str]:
+    """Return the versions of an engine that the repository packages, newest first."""
+    versions = [path.stem for path in (ROOT / "engines" / name / "versions").glob("*.json")]
+    # By the value of the numbers: 4.0.10 comes after 4.0.9.
+    return sorted(versions, key=lambda version: tuple(map(int, version.split("."))), reverse=True)
+
+
 class Engine:
-    """Builds the archive of one engine for one system. A subclass fills the package."""
+    """Builds the archive of one version of an engine for one system. A subclass fills the package."""
 
     #: Folder in `engines/`, `id` of the descriptor and first part of the archive's name.
     name: str
 
-    def __init__(self, system: str):
+    def __init__(self, version: str, system: str):
         """Choose the folders of the build. `system` is a value of `SYSTEMS` in build.py."""
+        self.version = version
         self.system = system
         self.source = ROOT / "engines" / self.name
         build = ROOT / ".build" / self.name
         self.downloads = build / "downloads"
-        self.work = build / "work"
-        self.package = build / "package"
+        self.work = build / version / "work"
+        self.package = build / version / "package"
+
+    def describe(self) -> dict:
+        """Return the descriptor of the engine with this version and its revision."""
+        descriptor = json.loads((self.source / "engine.json").read_text(encoding="utf-8"))
+        return descriptor | {"version": self.version, "revision": self.read_sources()["revision"]}
+
+    def read_sources(self) -> dict:
+        """Return what this version is made of: what all versions share, and its own file."""
+        shared = json.loads((self.source / "sources.json").read_text(encoding="utf-8"))
+        own = json.loads((self.source / "versions" / f"{self.version}.json").read_text(encoding="utf-8"))
+        return shared | own
 
     def assemble(self) -> list[str]:
         """Put the engine's files in the package and return the command that starts it."""
@@ -38,8 +59,8 @@ class Engine:
         # Kept between builds; every file is checked again before it is used.
         self.downloads.mkdir(exist_ok=True)
 
-        descriptor = json.loads((self.source / "engine.json").read_text(encoding="utf-8"))
-        # The descriptor in the repository lacks what depends on the system: the build adds it.
+        # The descriptor in the repository lacks what depends on version and system: the build adds it.
+        descriptor = self.describe()
         descriptor["command"] = self.assemble()
         descriptor["platform"] = self.system
         (self.package / "engine.json").write_text(json.dumps(descriptor, indent=2) + "\n", encoding="utf-8")

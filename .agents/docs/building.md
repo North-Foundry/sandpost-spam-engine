@@ -1,13 +1,16 @@
 # How an archive is built
 
-`python3 build/build.py` builds every engine for the system it runs on; add a name to build only one. It
+`python3 build/build.py` builds every version of every engine for the system it runs on. Add a name to build
+one engine, and a version to build only that one: `python3 build/build.py spamassassin 4.0.3`. It
 cannot build for another system, because modules are compiled and the result is tried where it was built.
 GitHub runs the same command on each system.
 
-1. Empty `.build/<engine>/work` and `.build/<engine>/package`. `downloads` stays, as a cache.
-2. Download what `sources.json` lists and check every checksum, also of files already in the cache.
+For each version:
+
+1. Empty `work` and `package` in `.build/<engine>/<version>/`. `.build/<engine>/downloads` stays, as a cache.
+2. Download what `sources.json` and `versions/<version>.json` list and check every checksum, also of files already in the cache.
 3. Fill `package`: interpreter, compiled modules, filter, its rules, our program, licenses.
-4. Write `engine.json` with the start command and the system.
+4. Write `engine.json` with the version, its revision, the start command and the system.
 5. Compress `package` into `dist/`.
 6. Run `conformance/run.py` on the archive, and remove it if a check fails.
 

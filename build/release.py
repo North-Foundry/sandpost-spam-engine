@@ -33,14 +33,20 @@ def parse(tag: str) -> tuple[int, ...]:
     return tuple(map(int, match.groups()))
 
 
-def engines_at(commit: str) -> dict[str, tuple[str, int]]:
-    """Return the version and revision of every engine at a commit."""
-    engines = {}
+def packages_at(commit: str) -> dict[tuple[str, str], int]:
+    """Return the revision of every engine and version that a commit packages."""
+    packages = {}
     for path in git("ls-tree", "-r", "--name-only", commit, "engines/").splitlines():
-        if path.endswith("/engine.json") and path.count("/") == 2:
+        name, *rest = path.split("/")[1:]
+        if len(rest) == 2 and rest[0] == "versions":
+            version = rest[1].removesuffix(".json")
+            packages[name, version] = json.loads(git("show", f"{commit}:{path}"))["revision"]
+        elif rest == ["engine.json"]:
+            # Up to v0.1.1 an engine had one version, written in its descriptor.
             descriptor = json.loads(git("show", f"{commit}:{path}"))
-            engines[path.split("/")[1]] = (descriptor["version"], descriptor["revision"])
-    return engines
+            if "version" in descriptor:
+                packages[name, descriptor["version"]] = descriptor["revision"]
+    return packages
 
 
 def notes_path(tag: str) -> str:
@@ -79,21 +85,23 @@ def find_problems(tag: str, commit: str) -> list[str]:
     if version <= parse(previous):
         return [f"{tag} must be greater than {previous}"]
 
-    before, now = engines_at(previous), engines_at(commit)
+    before, now = packages_at(previous), packages_at(commit)
     changed = set(git("diff", "--name-only", previous, commit).splitlines()) - WITHOUT_EFFECT
-    for name in sorted(before.keys() & now.keys()):
-        # What every engine is built with changes all of them.
-        affected = any(path.startswith(("build/", f"engines/{name}/")) for path in changed)
-        if now[name][0] == before[name][0] and now[name][1] < before[name][1]:
-            problems.append(f"{name}: the revision cannot go back from {before[name][1]} to {now[name][1]}")
-        elif affected and now[name] == before[name]:
-            problems.append(f"{name}: its package changed since {previous}, increase revision in its engine.json")
+    for name, number in sorted(before.keys() & now.keys()):
+        old, new = before[name, number], now[name, number]
+        own, versions = f"engines/{name}/versions/{number}.json", f"engines/{name}/versions/"
+        # What every engine is built with changes all of them; the file of another version does not.
+        affected = any(
+            path == own or path.startswith(("build/", f"engines/{name}/")) and not path.startswith(versions)
+            for path in changed
+        )
+        if new < old:
+            problems.append(f"{name} {number}: the revision cannot go back from {old} to {new}")
+        elif affected and new == old:
+            problems.append(f"{name} {number}: its package changed since {previous}, increase revision in {own}")
 
-    versions_changed = {name: engine[0] for name, engine in before.items()} != {
-        name: engine[0] for name, engine in now.items()
-    }
-    if versions_changed and version[:2] == parse(previous)[:2]:
-        problems.append(f"an engine was added, removed or updated since {previous}: increase the second number")
+    if before.keys() != now.keys() and version[:2] == parse(previous)[:2]:
+        problems.append(f"an engine or a version was added or removed since {previous}: increase the second number")
     return problems
 
 

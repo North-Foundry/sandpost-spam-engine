@@ -28,7 +28,7 @@ In a new clone, first run `git config core.hooksPath .githooks`: it refuses wron
 ## Rules
 
 1. **No third-party files in Git.** Perl, SpamAssassin, rules and modules are downloaded by the build from
-   `engines/<name>/sources.json`, always with an exact version and a checksum. Never use "latest" and never
+   `engines/<name>/sources.json` and `engines/<name>/versions/`, always with an exact version and a checksum. Never use "latest" and never
    skip a checksum. Take a new checksum from the publisher, not only from the file you downloaded.
 2. **Sandpost knows the protocol, not the engines.** What is specific to an engine stays in its folder and
    its class. Report the engine's own score: never convert it to a common scale.

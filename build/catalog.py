@@ -1,4 +1,4 @@
-"""Write the catalog of a release: every engine of the repository, with its archives."""
+"""Write the catalog of a release: every engine and version of the repository, with its archives."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from build import ENGINES, SYSTEMS
-from engine import ROOT
+from engine import ROOT, versions_of
 from tools import checksum
 
 #: Version of the catalog's layout. Sandpost refuses one it does not know.
@@ -22,21 +22,24 @@ def version(tag: str) -> str:
 
 
 def describe(name: str, tag: str, archives: Path) -> dict:
-    """Describe an engine, which must have one archive for every system."""
-    descriptor = json.loads((ROOT / "engines" / name / "engine.json").read_text(encoding="utf-8"))
-    described = []
-    for system in sorted(SYSTEMS.values()):
-        archive = archives / f"{name}-{descriptor['version']}-{descriptor['revision']}-{system}.tar.zst"
-        if not archive.is_file():
-            raise SystemExit(f"{archive.name} is missing")
-        described.append({
-            "platform": system,
-            "url": f"{DOWNLOADS}/{tag}/{archive.name}",
-            "sha256": checksum(archive),
-            "size": archive.stat().st_size,
-        })
-    release = {key: descriptor[key] for key in ("version", "revision", "protocol")} | {"archives": described}
-    return {key: descriptor[key] for key in ("id", "name", "homepage", "license")} | {"releases": [release]}
+    """Describe an engine and its versions, newest first. Each must have one archive for every system."""
+    releases = []
+    for number in versions_of(name):
+        # The system does not matter here: only the common part of the descriptor is read.
+        descriptor = ENGINES[name](number, "").describe()
+        described = []
+        for system in sorted(SYSTEMS.values()):
+            archive = archives / f"{name}-{number}-{descriptor['revision']}-{system}.tar.zst"
+            if not archive.is_file():
+                raise SystemExit(f"{archive.name} is missing")
+            described.append({
+                "platform": system,
+                "url": f"{DOWNLOADS}/{tag}/{archive.name}",
+                "sha256": checksum(archive),
+                "size": archive.stat().st_size,
+            })
+        releases.append({key: descriptor[key] for key in ("version", "revision", "protocol")} | {"archives": described})
+    return {key: descriptor[key] for key in ("id", "name", "homepage", "license")} | {"releases": releases}
 
 
 def main() -> None:

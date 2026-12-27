@@ -14,8 +14,9 @@ format, whatever the filter behind it is.
 
 - [`protocol/`](protocol/README.md): how Sandpost and an engine talk.
 - `engines/<engine>/`: descriptor, program, pinned sources, rule template and fixtures.
+  - `versions/<version>.json`: a version to build, with its revision and its own sources.
 - `build/build.py`: builds the archives for the system it runs on and checks them. Add a name to
-  build one engine.
+  build one engine, and a version to build only that one.
   - `engine.py`: `Engine`, what building any engine has in common.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
   - `perl.py`: `MacPerl` and `WindowsPerl`, the only part that changes between systems.
@@ -41,7 +42,7 @@ python3 build/build.py
 It ends with the checks of `conformance/run.py`; an archive that fails them is removed. To check one again:
 
 ```sh
-python3 conformance/run.py dist/spamassassin-4.0.3-2-macos-arm64.tar.zst
+python3 conformance/run.py dist/spamassassin-4.0.3-4-macos-arm64.tar.zst
 ```
 
 A new system needs a class in `perl.py`, its Perl in `sources.json` and its name in `build.py`. A new engine
@@ -61,10 +62,10 @@ git push origin v0.2.0
 `build/release.py` checks the rules on [versions](.agents/docs/releases.md); the release workflow runs
 it again. If it refuses the tag, or an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
 so it always gets the archives it knows. Until 1.0.0, increase the second number when an engine is added,
-removed or updated to another version, and the third when a package is only corrected.
+or a version is added or removed, and the third when a package is only corrected.
 
-A published release never changes. Each engine also keeps its own version and `revision` in `engine.json`:
-increase the revision whenever its package changes, or installed copies are not offered the update.
+A published release never changes. Each engine version also has a `revision` in `versions/<version>.json`:
+increase it whenever its package changes, or installed copies are not offered the update.
 
 ## Licenses
 

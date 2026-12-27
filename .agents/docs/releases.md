@@ -1,16 +1,17 @@
 # Versions and releases
 
-A tag such as `v0.1.0` is a version of the **whole repository**: its release holds every engine for every
-system, and their catalog. A single engine is never tagged.
+A tag such as `v0.1.0` is a version of the **whole repository**: its release holds every version of every engine
+for every system, and their catalog. A single engine is never tagged.
 
-| What changed since the last release | Tag | Revision in `engine.json` |
+| What changed since the last release | Tag | Revision in `versions/<version>.json` |
 |---|---|---|
-| Engine added, removed or updated to another version, or a system added | second number: `v0.2.0` | 1 for a new version |
+| Engine or version added or removed, or a system added | second number: `v0.2.0` | 1 for a new version |
 | Only the package corrected: our program, Perl, a module, the rules | third number: `v0.1.1` | increased |
 | Only documents or checks | no release needed | same |
 
-The revision matters: Sandpost compares version and revision to offer an update. If a package changes and
-they do not, installed copies never get it.
+The revision matters: Sandpost offers an update only for a higher revision of the installed version. If a
+package changes and its revision does not, installed copies never get it. Another version is never an update:
+it appears in the list of versions, and people decide whether to download and use it.
 
 ## Publish
 

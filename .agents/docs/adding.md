@@ -1,19 +1,28 @@
 # Adding or updating
 
-## Update an engine or something in its package
+## Add a version of an engine
 
-1. Change addresses and checksums in `engines/<name>/sources.json`. Take each checksum from the publisher;
-   for Apache, check the signature too.
-2. In `engine.json`, set the new `version` with `revision` 1. If only the package changes, keep the version
-   and increase `revision`.
+1. Create `engines/<name>/versions/<version>.json` with `revision` 1, and the addresses and checksums of that
+   version. Take each checksum from the publisher; for Apache, check the signature too.
+2. Leave the other versions: in Sandpost people download the versions they want and choose which one runs.
+   Removing a file only stops offering that version; installed copies keep working.
+3. Build it with `python3 build/build.py <name> <version>`, and check that the scores in `fixtures/` make sense.
+
+## Correct a package
+
+1. Change what is wrong. What all versions share, such as Perl and its modules, is in `sources.json`.
+2. Increase `revision` in the file of every version whose package changes. A change to `sources.json`, to the
+   program or to `build/` changes all of them.
 3. Build, and check that the scores in `fixtures/` still make sense.
 
 ## Add an engine
 
 1. Create `engines/<name>/` with:
    - `engine.json`: the descriptor. Its `id` is the folder's name;
-   - the program that speaks the [protocol](../../protocol/README.md);
-   - `sources.json`: what to download, with checksums;
+   - the program that speaks the [protocol](../../protocol/README.md); if it accepts `--rules` more than once,
+     declare `"layers": true` in `custom_rules`, so people can have rules for one version only;
+   - `sources.json`: what all its versions download, with checksums;
+   - `versions/<version>.json`: `revision` and what only that version downloads;
    - `rules-template/`: example rules, all commented out, so they change nothing;
    - `fixtures/`: what the common checks expect from this engine.
 2. Add a subclass of `Engine` in `build/<name>.py` that fills the package, and list it in `build/build.py`.

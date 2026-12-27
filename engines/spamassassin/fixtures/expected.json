@@ -3,5 +3,6 @@
     "threshold": 7,
     "finding": { "name": "SANDPOST_CUSTOM", "score": 1.2, "description": "Asks to confirm an account – café" }
   },
+  "override_rules": { "threshold": 9 },
   "broken_rules": { "problems": ["scroe", "SANDPOST_BROKEN"] }
 }

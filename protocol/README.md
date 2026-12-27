@@ -4,12 +4,15 @@ An engine is a program that Sandpost starts with the command in its `engine.json
 standard input and writes responses to standard output. Standard error is only for diagnostics.
 
 ```text
-<command> --state <directory> [--rules <directory>] [--without-default-rules] [--validate]
+<command> --state <directory> [--rules <directory>]... [--without-default-rules] [--validate]
 ```
 
 - `--state` is a writable directory for the engine's own files.
 - `--rules` holds the user's rule files. They are read after the engine's own rules. A missing directory
-  means that there are none.
+  means that there are none. Only files directly in the directory count, never those in its subdirectories.
+- `--rules` is repeated for engines that declare `"layers": true` in `custom_rules`: first the rules for every
+  version, then those for a series of versions, then those for this version. All of them count, and where two
+  disagree the last one read wins. Other engines get only the first directory.
 - `--without-default-rules` leaves out the engine's own rules, so only the user's count. Sandpost passes it
   only to engines that declare `"default_rules": { "optional": true }`.
 - `--validate` checks the user's rules, writes one `validation` line and exits.

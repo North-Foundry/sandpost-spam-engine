@@ -16,8 +16,8 @@ use constant MAXIMUM_LINE        => 64 * 1024;
 use constant MAXIMUM_DESCRIPTION => 1024;
 
 my %option;
-GetOptions(\%option, 'state=s', 'rules=s', 'without-default-rules', 'validate') && $option{state} && -d $option{state}
-  or die "usage: engine.pl --state <directory> [--rules <directory>] [--without-default-rules] [--validate]\n";
+GetOptions(\%option, 'state=s', 'rules=s@', 'without-default-rules', 'validate') && $option{state} && -d $option{state}
+  or die "usage: engine.pl --state <directory> [--rules <directory>]... [--without-default-rules] [--validate]\n";
 
 # Responses get a handle of their own, so nothing SpamAssassin prints can end up among them.
 open(my $responses, '>&', \*STDOUT) or die "cannot duplicate standard output: $!\n";
@@ -34,19 +34,21 @@ if ($option{validate}) {
 serve();
 exit 0;
 
-# Create SpamAssassin with the packaged rules, unless they are turned off, followed by the user's. Nothing outside the package,
-# the state directory and the user's rules is read, and no network test runs.
+# Create SpamAssassin with the packaged rules, unless they are turned off, followed by the user's directories in the order given.
+# Nothing outside the package, the state directory and the user's rules is read, and no network test runs.
 sub create_engine {
-    my $user_rules = $option{rules};
-    if (!defined $user_rules || !-d $user_rules) {
-        $user_rules = "$option{state}/no-rules";
-        mkdir $user_rules;
+    my @user_rules = grep { -d } @{ $option{rules} // [] };
+    if (!@user_rules) {
+        # Without a directory SpamAssassin would look for the rules of the system.
+        @user_rules = ("$option{state}/no-rules");
+        mkdir $user_rules[0];
     }
     my $rules = "$FindBin::RealBin/rules";
     $rules = without_rules($rules) if $option{'without-default-rules'};
     return Mail::SpamAssassin->new({
         rules_filename      => $rules,
-        site_rules_filename => $user_rules,
+        # SpamAssassin reads several directories from one value with this separator. The last one read wins.
+        site_rules_filename => join("\0", @user_rules),
         userprefs_filename  => "$option{state}/user_prefs",
         userstate_dir       => $option{state},
         dont_copy_prefs     => 1,
