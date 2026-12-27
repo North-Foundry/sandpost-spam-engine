@@ -25,9 +25,12 @@ git push origin v0.2.0
 The tag does everything else: the workflow checks it, builds and tries every archive again, writes the catalog
 and the text of the release, and publishes all of it together. If anything fails, nothing is published. Never create a release or upload its files by hand.
 
-Then, in Sandpost, run `yarn spam-engines:update`. It checks every archive of the latest release and copies its
-`catalog.json`, unchanged, into `crates/sandpost-spam-check/catalog.json`; add a version to choose another
-release. People get the new packages with the next version of Sandpost.
+Every copy of Sandpost that starts from then on downloads the `catalog.json` of the latest release and offers
+the new packages to its Owners: **a published release reaches people at once**, without a new version of
+Sandpost. What they installed before stays, even when the catalog no longer lists it.
+
+The release builds of Sandpost also compile that catalog in, for computers without a connection. To update the
+copy in its repository, run `yarn spam-engines:update` there.
 
 ## Notes
 
