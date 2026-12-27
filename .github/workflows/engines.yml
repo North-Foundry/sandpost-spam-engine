@@ -1,7 +1,8 @@
 name: Engines
 
 on:
-  # Only for what ends up in an archive or checks it; a release always builds everything again.
+  # Only for what ends up in an archive or checks it. Archives that did not change since the latest release are
+  # taken from it and only checked; a manual run builds all of them.
   push:
     branches: [main]
     paths: &paths
@@ -63,8 +64,10 @@ jobs:
     env:
       PYTHONUTF8: "1"
     steps:
+      # Every tag and commit, to know what changed since the latest release.
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-python@v7
@@ -72,7 +75,7 @@ jobs:
           python-version: "3.13"
 
       - name: Build and check the archives
-        run: python build/build.py
+        run: python build/build.py ${{ github.event_name != 'workflow_dispatch' && '--reuse' || '' }}
 
       # Alpine has another C library: this proves that the archives need none from the system.
       - name: Check the archives without the system's C library

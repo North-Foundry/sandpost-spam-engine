@@ -24,8 +24,8 @@ git tag -a v0.2.0 -m "Sandpost Spam Engine v0.2.0"
 git push origin v0.2.0
 ```
 
-The tag does everything else: the workflow checks it, builds and tries every archive again, writes the catalog
-and the text of the release, and publishes all of it together. If anything fails, nothing is published. Never create a release or upload its files by hand.
+The tag does everything else: the workflow checks it, builds the archives that changed, takes the others from
+the release before, tries all of them, writes the catalog and the text of the release, and publishes all of it together. If anything fails, nothing is published. Never create a release or upload its files by hand.
 
 Every copy of Sandpost that starts from then on downloads the `catalog.json` of the latest release and offers
 the new packages to its Owners: **a published release reaches people at once**, without a new version of

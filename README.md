@@ -20,6 +20,7 @@ format, whatever the filter behind it is.
   - `engine.py`: `Engine`, what building any engine has in common.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
   - `perl.py`: `MacPerl`, `LinuxPerl` and `WindowsPerl`, the only part that changes between systems.
+  - `published.py`: with `--reuse`, takes unchanged archives from the latest release.
   - `catalog.py`: writes the catalog of a release.
   - `notes.py`: writes the text of a release.
   - `release.py`: checks that a tag follows the rules on versions.

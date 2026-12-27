@@ -5,6 +5,7 @@ import platform
 import sys
 
 from engine import versions_of
+from published import Published
 from spamassassin import SpamAssassin
 
 #: Every engine of the repository. A release builds all of them.
@@ -25,16 +26,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", nargs="?", choices=sorted(ENGINES), help="only this one; without it, all of them")
     parser.add_argument("version", nargs="?", help="only this version of the engine; without it, all of them")
+    parser.add_argument("--reuse", action="store_true", help="take unchanged archives from the latest release")
     options = parser.parse_args()
     if options.version and options.version not in versions_of(options.engine):
         raise SystemExit(f"{options.engine} has no version {options.version}: {', '.join(versions_of(options.engine))}")
     system = SYSTEMS.get((platform.system(), platform.machine()))
     if system is None:
         raise SystemExit(f"unsupported system: {platform.system()} {platform.machine()}")
+    published = Published.latest() if options.reuse else None
     for name in [options.engine] if options.engine else sorted(ENGINES):
         for version in [options.version] if options.version else versions_of(name):
             engine = ENGINES[name](version, system)
-            engine.check(engine.build())
+            # A reused archive is checked too: the checks may have changed since it was published.
+            engine.check(published and published.fetch(engine) or engine.build())
 
 
 if __name__ == "__main__":

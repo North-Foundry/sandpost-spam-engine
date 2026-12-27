@@ -15,7 +15,7 @@ VERSION = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 CHANGE = re.compile(r"- (Added|Updated|Changed|Fixed|Removed) \S.*\.")
 MAXIMUM_CHANGES = 12
 #: Files of the build that never change what a package contains.
-WITHOUT_EFFECT = {"build/build.py", "build/catalog.py", "build/notes.py", "build/release.py"}
+WITHOUT_EFFECT = {"build/build.py", "build/catalog.py", "build/notes.py", "build/published.py", "build/release.py"}
 
 
 def git(*arguments: str) -> str:
@@ -47,6 +47,29 @@ def packages_at(commit: str) -> dict[tuple[str, str], int]:
             if "version" in descriptor:
                 packages[name, descriptor["version"]] = descriptor["revision"]
     return packages
+
+
+def changed_since(tag: str, commit: str | None = None) -> set[str]:
+    """Return the files that differ between a tag and a commit or, without one, this folder as it is now."""
+    # Without renames, or a file that moved would appear only with its new name.
+    changed = git("diff", "--name-only", "--no-renames", tag, *([commit] if commit else [])).splitlines()
+    if commit is None:
+        changed += git("ls-files", "--others", "--exclude-standard").splitlines()
+    return set(changed)
+
+
+def changes_package(path: str, name: str, number: str) -> bool:
+    """Tell whether a change to a file changes the package of this version of an engine."""
+    if path in WITHOUT_EFFECT:
+        return False
+    folder, _, rest = path.partition("/")
+    if folder == "build":
+        # What every engine is built with changes all of them; the class of another engine does not.
+        engine = rest.removesuffix(".py")
+        return engine == name or not (ROOT / "engines" / engine).is_dir()
+    if path.startswith(f"engines/{name}/versions/"):
+        return path == f"engines/{name}/versions/{number}.json"
+    return path.startswith(f"engines/{name}/")
 
 
 def notes_path(tag: str) -> str:
@@ -86,19 +109,15 @@ def find_problems(tag: str, commit: str) -> list[str]:
         return [f"{tag} must be greater than {previous}"]
 
     before, now = packages_at(previous), packages_at(commit)
-    changed = set(git("diff", "--name-only", previous, commit).splitlines()) - WITHOUT_EFFECT
+    changed = changed_since(previous, commit)
     for name, number in sorted(before.keys() & now.keys()):
         old, new = before[name, number], now[name, number]
-        own, versions = f"engines/{name}/versions/{number}.json", f"engines/{name}/versions/"
-        # What every engine is built with changes all of them; the file of another version does not.
-        affected = any(
-            path == own or path.startswith(("build/", f"engines/{name}/")) and not path.startswith(versions)
-            for path in changed
-        )
+        affected = any(changes_package(path, name, number) for path in changed)
         if new < old:
             problems.append(f"{name} {number}: the revision cannot go back from {old} to {new}")
         elif affected and new == old:
-            problems.append(f"{name} {number}: its package changed since {previous}, increase revision in {own}")
+            problems.append(f"{name} {number}: its package changed since {previous}, increase revision in "
+                            f"engines/{name}/versions/{number}.json")
 
     # One more version of a known engine takes nothing away from people, so the third number is enough.
     engines_changed = {name for name, _ in before} != {name for name, _ in now}

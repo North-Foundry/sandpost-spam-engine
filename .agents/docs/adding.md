@@ -11,8 +11,9 @@
 ## Correct a package
 
 1. Change what is wrong. What all versions share, such as Perl and its modules, is in `sources.json`.
-2. Increase `revision` in the file of every version whose package changes. A change to `sources.json`, to the
-   program or to `build/` changes all of them.
+2. Increase `revision` in the file of every version whose package changes. A change to `sources.json` or to the
+   program changes all of them. `build/<name>.py` counts for that engine only, and what engines share in `build/`,
+   such as `engine.py`, for every engine.
 3. Build, and check that the scores in `fixtures/` still make sense.
 
 ## Add an engine
