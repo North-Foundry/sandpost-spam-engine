@@ -1,9 +1,17 @@
 name: Engines
 
 on:
+  # Only for what ends up in an archive or checks it; a release always builds everything again.
   push:
     branches: [main]
+    paths: &paths
+      - "build/**"
+      - "conformance/**"
+      - "engines/**"
+      - "LICENSE"
+      - ".github/workflows/engines.yml"
   pull_request:
+    paths: *paths
   workflow_call:
   workflow_dispatch:
 
