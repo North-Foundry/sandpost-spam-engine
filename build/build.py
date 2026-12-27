@@ -10,7 +10,12 @@ from spamassassin import SpamAssassin
 #: Every engine of the repository. A release builds all of them.
 ENGINES = {engine.name: engine for engine in (SpamAssassin,)}
 #: What Python calls each supported system, and the name we give it in archives and catalog.
-SYSTEMS = {("Darwin", "arm64"): "macos-arm64", ("Windows", "AMD64"): "windows-x86_64"}
+SYSTEMS = {
+    ("Darwin", "arm64"): "macos-arm64",
+    ("Linux", "aarch64"): "linux-arm64",
+    ("Linux", "x86_64"): "linux-x86_64",
+    ("Windows", "AMD64"): "windows-x86_64",
+}
 
 
 def main() -> None:

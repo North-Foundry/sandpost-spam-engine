@@ -7,6 +7,24 @@
     "windows-x86_64": {
       "url": "https://github.com/StrawberryPerl/Perl-Dist-Strawberry/releases/download/SP_54232_64bit/strawberry-perl-5.42.3.2-64bit-portable.zip",
       "sha256": "102f1c85d0b12e3e03931e07bf755a12d556726fac2f1a5f18f64f09f74f1cca"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/skaji/relocatable-perl/releases/download/5.44.0.1/perl-linux-arm64.tar.xz",
+      "sha256": "f246ff3854dd31c283893b46b9b36f511c906f8ebf002c6714ab9017c66f4927"
+    },
+    "linux-x86_64": {
+      "url": "https://github.com/skaji/relocatable-perl/releases/download/5.44.0.1/perl-linux-amd64.tar.xz",
+      "sha256": "4fb2f29fd2ac9b507b554007857d17bbe0a03fe2039a69e5bd39749c1d2f68f4"
+    }
+  },
+  "glibc": {
+    "linux-arm64": {
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_arm64.deb",
+      "sha256": "0966fc3da1a26cc57647c68b5736f791b6e7eb498173a7993f63b6c89b4ed4f5"
+    },
+    "linux-x86_64": {
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+      "sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf"
     }
   },
   "modules": [

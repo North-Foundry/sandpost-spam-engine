@@ -51,6 +51,10 @@ jobs:
         include:
           - runner: macos-15
             platform: macos-arm64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: ubuntu-24.04
+            platform: linux-x86_64
           - runner: windows-2025
             platform: windows-x86_64
     defaults:
@@ -69,6 +73,14 @@ jobs:
 
       - name: Build and check the archives
         run: python build/build.py
+
+      # Alpine has another C library: this proves that the archives need none from the system.
+      - name: Check the archives without the system's C library
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --volume "$PWD:/src:ro" --workdir /src python:3.13-alpine sh -ec '
+            apk add --quiet --no-progress zstd
+            for archive in dist/*.tar.zst; do python -B conformance/run.py "$archive"; done'
 
       - uses: actions/upload-artifact@v7
         with:

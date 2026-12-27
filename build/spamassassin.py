@@ -16,12 +16,15 @@ class SpamAssassin(Engine):
         """Put Perl, its modules, SpamAssassin, the rules and our program in the package."""
         sources = self.read_sources()
         distribution = extract(download(sources["perl"][self.system], self.downloads), self.work / "perl")
-        perl = PERLS[self.system](distribution)
-        program = perl.copy_to(self.package)
+        glibc = None
+        if self.system in sources["glibc"]:
+            glibc = extract(download(sources["glibc"][self.system], self.downloads), self.work / "glibc")
+        perl = PERLS[self.system](distribution, glibc)
+        command = perl.copy_to(self.package)
         perl.install_modules(sources["modules"], self.downloads, self.work, self.package)
         self._add_program_and_rules(sources)
         shutil.copy(self.source / "engine.pl", self.package)
-        return [program, "engine.pl"]
+        return [*command, "engine.pl"]
 
     def _add_program_and_rules(self, sources: dict) -> None:
         """Add SpamAssassin, its license and the rules, which Apache publishes separately."""

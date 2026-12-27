@@ -6,9 +6,9 @@ format, whatever the filter behind it is.
 
 > **Work in progress.** No published version of Sandpost uses these engines yet.
 
-| Engine | macOS 15 or later, arm64 | Windows x86_64 | Linux |
+| Engine | macOS 15 or later, arm64 | Windows x86_64 | Linux arm64 and x86_64 |
 |---|---|---|---|
-| SpamAssassin 4.0.3, 4.0.2 | yes | yes | not yet |
+| SpamAssassin 4.0.3, 4.0.2 | yes | yes | yes |
 
 ## Layout
 
@@ -19,7 +19,7 @@ format, whatever the filter behind it is.
   build one engine, and a version to build only that one.
   - `engine.py`: `Engine`, what building any engine has in common.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
-  - `perl.py`: `MacPerl` and `WindowsPerl`, the only part that changes between systems.
+  - `perl.py`: `MacPerl`, `LinuxPerl` and `WindowsPerl`, the only part that changes between systems.
   - `catalog.py`: writes the catalog of a release.
   - `notes.py`: writes the text of a release.
   - `release.py`: checks that a tag follows the rules on versions.
@@ -33,7 +33,7 @@ Working on this repository? Start from [AGENTS.md](AGENTS.md), and run
 ## Build and test
 
 You need Python 3.12 or later (the `python3` of macOS is older: use for example `python3.13`), `zstd` and,
-on macOS, the Xcode command line tools. Nothing is installed on the system.
+on macOS, the Xcode command line tools; on Linux, `gcc`, `make`, `binutils` and the C headers. Nothing is installed on the system.
 
 ```sh
 python3 build/build.py
@@ -42,7 +42,7 @@ python3 build/build.py
 It ends with the checks of `conformance/run.py`; an archive that fails them is removed. To check one again:
 
 ```sh
-python3 conformance/run.py dist/spamassassin-4.0.3-4-macos-arm64.tar.zst
+python3 conformance/run.py dist/spamassassin-4.0.3-5-macos-arm64.tar.zst
 ```
 
 A new system needs a class in `perl.py`, its Perl in `sources.json` and its name in `build.py`. A new engine
@@ -70,4 +70,5 @@ increase it whenever its package changes, or installed copies are not offered th
 ## Licenses
 
 The code of this repository is under the MIT license. An archive also contains third-party software
-under its own terms, collected in its `licenses` folder.
+under its own terms, collected in its `licenses` folder. The archives for Linux also carry the unmodified GNU C
+Library of Debian (LGPL), whose source is at <https://snapshot.debian.org/package/glibc/2.41-12%2Bdeb13u5/>.

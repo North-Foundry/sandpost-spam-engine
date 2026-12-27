@@ -1,7 +1,11 @@
 """Perl for the engines written in it: one class for each system."""
 
+from __future__ import annotations
+
 import os
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
 from tools import download, extract, run
@@ -22,9 +26,10 @@ class Perl:
     #: Variables that compiling modules needs beside the common ones.
     environment: dict[str, str] = {}
 
-    def __init__(self, distribution: Path):
-        """Use the Perl extracted in a folder."""
+    def __init__(self, distribution: Path, glibc: Path | None = None):
+        """Use the Perl extracted in a folder. Only Linux needs the C library, extracted in another."""
         self.home = distribution
+        self.glibc = glibc
         # Searched before the system's own programs while modules are compiled.
         self.toolchain = [self.home / "bin"]
 
@@ -32,8 +37,8 @@ class Perl:
         """Return the files that running Perl needs beside its library."""
         return [self.home / self.program]
 
-    def copy_to(self, package: Path) -> str:
-        """Copy the interpreter and its standard library, and return the interpreter's path there."""
+    def copy_to(self, package: Path) -> list[str]:
+        """Copy the interpreter and its standard library, and return the command that starts it there."""
         licenses = package / "licenses" / "perl"
         licenses.mkdir(parents=True)
         for name in ("perlartistic.pod", "perlgpl.pod"):
@@ -44,7 +49,7 @@ class Perl:
         for file in self.binaries():
             shutil.copy(file, binaries)
         shutil.copytree(self.home / "lib", package / "perl" / "lib", ignore=self._unused)
-        return f"perl/{self.program}"
+        return [f"perl/{self.program}"]
 
     def install_modules(self, modules: list[dict], downloads: Path, work: Path, package: Path) -> None:
         """Compile the pinned modules, in order, into the package."""
@@ -98,26 +103,63 @@ class MacPerl(Perl):
     environment = {"MACOSX_DEPLOYMENT_TARGET": "15.0"}
 
 
+class LinuxPerl(Perl):
+    """relocatable-perl with the C library of Debian, so it also runs where there is none, as in an empty
+    container image, or another one, as in Alpine."""
+
+    program = "bin/perl"
+    make = "make"
+    #: What Perl and its modules link to. Since glibc 2.34 all but the first two are only names.
+    LIBRARIES = ("libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1")
+
+    def copy_to(self, package: Path) -> list[str]:
+        """Copy Perl as on every system, then the C library, and start Perl through its loader."""
+        [program] = super().copy_to(package)
+        # Without symbols for debuggers, which are most of the size.
+        subprocess.run(["strip", "--strip-unneeded", package / program], check=True)
+        # Perl finds its library from the program that runs, which is the loader: it must be beside Perl.
+        [loader] = self.glibc.glob("usr/lib/*/ld-linux-*.so.*")
+        shutil.copy(loader, package / "perl" / "bin")
+        libraries = package / "perl" / "glibc"
+        libraries.mkdir()
+        for name in self.LIBRARIES:
+            shutil.copy(loader.parent / name, libraries)
+        licenses = package / "licenses" / "glibc"
+        licenses.mkdir()
+        shutil.copy(self.glibc / "usr" / "share" / "doc" / "libc6" / "copyright", licenses)
+        return [f"perl/bin/{loader.name}", "--library-path", "perl/glibc", program]
+
+    def install_modules(self, modules: list[dict], downloads: Path, work: Path, package: Path) -> None:
+        """Compile the modules as on every system, then make sure that nothing is taken from the system."""
+        super().install_modules(modules, downloads, work, package)
+        provided = {file.name for folder in ("glibc", "bin") for file in (package / "perl" / folder).iterdir()}
+        for file in [package / "perl" / self.program, *package.rglob("*.so")]:
+            headers = subprocess.run(["readelf", "-d", file], check=True, stdout=subprocess.PIPE, encoding="utf-8")
+            missing = set(re.findall(r"\(NEEDED\).*\[(.+)\]", headers.stdout)) - provided
+            if missing:
+                raise SystemExit(f"{file.name} needs {', '.join(sorted(missing))}, which the package does not have")
+
+
 class WindowsPerl(Perl):
     """Strawberry Perl, which brings its own compiler."""
 
     program = "bin/perl.exe"
     make = "gmake"
 
-    def __init__(self, distribution: Path):
+    def __init__(self, distribution: Path, glibc: Path | None = None):
         """Use an extracted Strawberry Perl: Perl is in `perl`, the compiler in `c`."""
-        super().__init__(distribution / "perl")
+        super().__init__(distribution / "perl", glibc)
         self.toolchain.append(distribution / "c" / "bin")
 
     def binaries(self) -> list[Path]:
         """Add the libraries that Windows looks for beside the interpreter."""
         return [*super().binaries(), *(self.home / "bin").glob("*.dll")]
 
-    def copy_to(self, package: Path) -> str:
+    def copy_to(self, package: Path) -> list[str]:
         """Copy Perl as on every system, then complete its standard library."""
-        program = super().copy_to(package)
+        command = super().copy_to(package)
         self._restore_core_modules(package / "perl" / "lib")
-        return program
+        return command
 
     def _restore_core_modules(self, library: Path) -> None:
         """Bring back the core modules that Strawberry Perl keeps, updated, among its extra ones.
@@ -137,4 +179,9 @@ class WindowsPerl(Perl):
 
 
 #: The Perl of each system.
-PERLS: dict[str, type[Perl]] = {"macos-arm64": MacPerl, "windows-x86_64": WindowsPerl}
+PERLS: dict[str, type[Perl]] = {
+    "linux-arm64": LinuxPerl,
+    "linux-x86_64": LinuxPerl,
+    "macos-arm64": MacPerl,
+    "windows-x86_64": WindowsPerl,
+}

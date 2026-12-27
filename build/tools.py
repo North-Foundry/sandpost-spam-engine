@@ -1,6 +1,7 @@
 """Steps shared by every build: pinned downloads, extraction, commands and the final archive."""
 
 import hashlib
+import io
 import shutil
 import subprocess
 import tarfile
@@ -33,12 +34,30 @@ def download(source: dict, cache: Path) -> Path:
     return target
 
 
+def read_deb(package: Path) -> bytes:
+    """Return the tar with the files of a Debian package, which is an `ar` archive."""
+    content = package.read_bytes()
+    # After the signature, each member has a 60-byte header: name, 32 bytes not needed here, size.
+    position = 8
+    while position < len(content):
+        name, size = content[position:position + 16].strip(), int(content[position + 48:position + 58])
+        position += 60
+        if name.startswith(b"data.tar"):
+            return content[position:position + size]
+        position += size + size % 2
+    raise SystemExit(f"{package.name} has no files")
+
+
 def extract(archive: Path, destination: Path) -> Path:
     """Extract an archive and return its single top folder, or the destination without one."""
     destination.mkdir(parents=True)
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as file:
             file.extractall(destination)
+    elif archive.suffix == ".deb":
+        with tarfile.open(fileobj=io.BytesIO(read_deb(archive))) as file:
+            file.extractall(destination, filter="data")
+        return destination
     else:
         with tarfile.open(archive) as file:
             # The filter refuses entries that would end up outside the destination.

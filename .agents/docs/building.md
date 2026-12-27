@@ -19,7 +19,7 @@ For each version:
 | `build.py` | The command, the list of engines and the list of systems |
 | `engine.py` | `Engine`: what is common to every engine |
 | `spamassassin.py` | `SpamAssassin`: what goes in its package |
-| `perl.py` | `MacPerl`, `WindowsPerl`: how each system's Perl is arranged and compiles modules |
+| `perl.py` | `MacPerl`, `LinuxPerl`, `WindowsPerl`: how each system's Perl is arranged and compiles modules |
 | `tools.py` | Downloads, extraction, compression |
 | `catalog.py`, `notes.py`, `release.py` | Only for releases, see [releases.md](releases.md) |
 
@@ -30,6 +30,9 @@ people get are the ones GitHub built for the release, never one built on a perso
 
 - On macOS modules are compiled for macOS 15, the oldest that our Perl supports. Without
   `MACOSX_DEPLOYMENT_TARGET` they would need the macOS of the computer that builds them.
+- The Linux archives bring Debian's C library and start Perl through its loader, `ld-linux-*.so`, so they need
+  nothing from the system: they also run in the empty image of Sandpost's container and in Alpine. The loader
+  stays beside `perl`, because Perl finds its library from the program that runs. GitHub tries them in Alpine too.
 - Strawberry Perl keeps newer copies of some core modules among its extra ones, with their compiled part
   only there. `WindowsPerl` brings them back.
 - GitHub sometimes has no macOS machine free and the job waits or fails without starting. Run it again.
