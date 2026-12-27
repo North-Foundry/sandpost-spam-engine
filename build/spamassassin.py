@@ -14,6 +14,7 @@ class SpamAssassin(Engine):
     name = "spamassassin"
 
     def assemble(self) -> list[str]:
+        """Put Perl, its modules, SpamAssassin, the rules and our program in the package."""
         sources = json.loads((self.source / "sources.json").read_text(encoding="utf-8"))
         distribution = extract(download(sources["perl"][self.system], self.downloads), self.work / "perl")
         perl = PERLS[self.system](distribution)

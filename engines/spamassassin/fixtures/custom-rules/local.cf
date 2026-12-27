@@ -1,4 +1,4 @@
 required_score 7
 header   SANDPOST_CUSTOM  Subject =~ /confirm your account/i
-describe SANDPOST_CUSTOM  Asks to confirm an account – è una prova
+describe SANDPOST_CUSTOM  Asks to confirm an account – café
 score    SANDPOST_CUSTOM  1.2

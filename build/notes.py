@@ -8,6 +8,7 @@ from engine import ROOT
 from release import notes_path, previous_tag
 
 REPOSITORY = "https://github.com/North-Foundry/sandpost-spam-engine"
+#: How the table calls each system. One that is missing here appears with its short name.
 SYSTEM_NAMES = {"macos-arm64": "macOS, Apple silicon", "windows-x86_64": "Windows, x86_64"}
 
 
@@ -39,6 +40,7 @@ def write_notes(tag: str, catalog: dict) -> str:
 
 
 def main() -> None:
+    """Write the text of the version given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
     parser.add_argument("--catalog", type=Path, default=ROOT / "dist" / "catalog.json")

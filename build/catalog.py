@@ -9,6 +9,7 @@ from build import ENGINES, SYSTEMS
 from engine import ROOT
 from tools import checksum
 
+#: Version of the catalog's layout. Sandpost refuses one it does not know.
 FORMAT = 1
 DOWNLOADS = "https://github.com/North-Foundry/sandpost-spam-engine/releases/download"
 
@@ -39,6 +40,7 @@ def describe(name: str, tag: str, archives: Path) -> dict:
 
 
 def main() -> None:
+    """Write the catalog of the version given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag", type=version)
     parser.add_argument("--archives", type=Path, default=ROOT / "dist", help="folder with the archives")

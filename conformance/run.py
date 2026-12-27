@@ -10,12 +10,15 @@ import tarfile
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Seconds. Generous, because the machines of GitHub can be slow; an engine that hangs is what matters.
 START_TIMEOUT = 60
 CHECK_TIMEOUT = 30
 
+# The sample that every spam filter must recognize, made to be sent safely: https://spamassassin.apache.org/gtube/
 GTUBE = "XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X"
 HEADERS = (
     "Return-Path: <shop@example.test>\r\n"
@@ -24,7 +27,7 @@ HEADERS = (
     "Date: Sun, 27 Dec 2026 10:00:00 +0000\r\nMessage-ID: <order-1@example.test>\r\n"
     "MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"
 )
-NORMAL = (HEADERS + "<html><body><p>Ciao, è tutto pronto.</p></body></html>\r\n").encode()
+NORMAL = (HEADERS + "<html><body><p>Café order № 1 is ready.</p></body></html>\r\n").encode()
 SPAM = (HEADERS + f"<html><body><p>{GTUBE}</p></body></html>\r\n").encode()
 LARGE = (HEADERS + "<html><body><p>" + "lorem ipsum dolor " * 60_000 + "</p></body></html>\r\n").encode()
 
@@ -33,29 +36,36 @@ class Engine:
     """A running engine, killed when a response takes too long."""
 
     def __init__(self, package: Path, state: Path, home: Path, *arguments: str):
+        """Start the engine as its descriptor says, with extra arguments after the state folder."""
         descriptor = json.loads((package / "engine.json").read_text(encoding="utf-8"))
         program, *rest = descriptor["command"]
-        # The same reduced environment Sandpost will use.
-        environment = {name: os.environ[name] for name in ("SYSTEMROOT", "SystemDrive", "TEMP", "TMP", "TMPDIR") if name in os.environ}
+        # The same reduced environment that Sandpost uses. With an empty PATH, an engine that needs a program
+        # of the system fails here and not on a person's computer.
+        needed = ("SYSTEMROOT", "SystemDrive", "TEMP", "TMP", "TMPDIR")
+        environment = {name: os.environ[name] for name in needed if name in os.environ}
         environment |= {"HOME": str(home), "USERPROFILE": str(home), "PATH": ""}
         self.log = (state / "stderr.log").open("w+b")
         self.process = subprocess.Popen(
             [str(package / program), *rest, "--state", str(state), *arguments], cwd=package, env=environment,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
         )
+        # Read by a thread, because on Windows a pipe cannot be read with a timeout.
         self.lines: queue.Queue[bytes] = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self) -> None:
+        """Queue every line of the engine, then an empty one when its output closes."""
         for line in self.process.stdout:
             self.lines.put(line)
         self.lines.put(b"")
 
     def diagnostics(self) -> str:
+        """Return what the engine wrote to standard error."""
         self.log.seek(0)
         return self.log.read().decode(errors="replace").strip()
 
     def receive(self, timeout: float) -> dict:
+        """Return the next response, failing when the engine is late or has stopped."""
         try:
             line = self.lines.get(timeout=timeout)
         except queue.Empty:
@@ -65,14 +75,17 @@ class Engine:
         return json.loads(line)
 
     def send(self, request: dict, content: bytes = b"") -> None:
+        """Send a request line and the bytes that follow it."""
         self.process.stdin.write(json.dumps(request).encode() + b"\n" + content)
         self.process.stdin.flush()
 
     def start(self) -> dict:
+        """Agree on the protocol and return the engine's answer."""
         self.send({"type": "hello", "protocol": 1})
         return self.receive(START_TIMEOUT)
 
     def check(self, identifier: int, message: bytes) -> dict:
+        """Check a message and return its result, which must have the common format."""
         self.send({"type": "check", "id": identifier, "length": len(message)}, message)
         response = self.receive(CHECK_TIMEOUT)
         assert response["type"] == "result" and response["id"] == identifier, response
@@ -81,6 +94,7 @@ class Engine:
         return response
 
     def stop(self) -> None:
+        """Close the input: the engine must exit by itself, without errors or diagnostics."""
         self.process.stdin.close()
         assert self.process.wait(10) == 0, f"exit code {self.process.returncode}; {self.diagnostics()}"
         assert not self.diagnostics(), f"unexpected diagnostics: {self.diagnostics()}"
@@ -88,6 +102,7 @@ class Engine:
 
 
 def run(archive: Path, folder: Path) -> None:
+    """Extract an archive in a folder and run every check on it, stopping at the first that fails."""
     package, state, home = (folder / name for name in ("package", "state", "home"))
     for directory in (package, state, home):
         directory.mkdir(parents=True)
@@ -100,12 +115,14 @@ def run(archive: Path, folder: Path) -> None:
     expected = json.loads((fixtures / "expected.json").read_text(encoding="utf-8"))
     print(f"{descriptor['name']} {descriptor['version']}-{descriptor['revision']} on {descriptor['platform']}")
 
-    def step(name: str, action) -> object:
+    def step(name: str, action: Callable[[], dict | None]) -> dict | None:
+        """Run one check and print how long it took."""
         started = time.monotonic()
         result = action()
         print(f"  ok  {name} ({(time.monotonic() - started) * 1000:.0f} ms)", flush=True)
         return result
 
+    # A rules folder that does not exist is normal: the person has no rules.
     engine = Engine(package, state, home, "--rules", str(folder / "missing"))
     ready = step("starts from a path with spaces and accents", engine.start)
     assert ready == {"type": "ready", "protocol": 1, "engine": descriptor["id"], "version": descriptor["version"]}, ready
@@ -135,6 +152,7 @@ def run(archive: Path, folder: Path) -> None:
         print("  ok  applies custom rules")
 
         def validate(rules: Path, *arguments: str) -> dict:
+            """Return what the engine says of a rules folder; it exits after answering."""
             engine = Engine(package, state, home, "--rules", str(rules), *arguments, "--validate")
             response = engine.receive(START_TIMEOUT)
             engine.stop()
@@ -162,12 +180,15 @@ def run(archive: Path, folder: Path) -> None:
 
 
 def main() -> None:
+    """Check the archive given on the command line, in a temporary folder."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     archive = parser.parse_args().archive.resolve()
+    # Windows may print with an old encoding that lacks our characters.
     sys.stdout.reconfigure(encoding="utf-8")
+    # Spaces and accents, as in the home folder of many people.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        run(archive, Path(folder) / "Prova è spazi")
+        run(archive, Path(folder) / "Café with spaces")
 
 
 if __name__ == "__main__":

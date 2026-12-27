@@ -115,6 +115,7 @@ def find_next(commit: str) -> str | None:
 
 
 def main() -> None:
+    """Check a tag or, without one, the version that is being prepared."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag", nargs="?", help="without it, the version that has notes and no tag yet")
     parser.add_argument("--commit", default="HEAD")

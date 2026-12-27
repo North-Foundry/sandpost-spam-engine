@@ -8,6 +8,7 @@ from tools import download, extract, run
 
 # Only needed to develop or compile, never to run.
 UNUSED_SUFFIXES = {".pod", ".h", ".a", ".lib", ".def"}
+#: How the files that a module's license may ask us to keep start.
 LICENSE_NAMES = ("LICENSE", "COPYING", "ARTISTIC", "README", "COPYRIGHT")
 
 
@@ -16,12 +17,15 @@ class Perl:
 
     #: Path of the interpreter, the same in the distribution and in the package.
     program: str
+    #: The `make` that the compiled modules expect.
     make: str
     #: Variables that compiling modules needs beside the common ones.
     environment: dict[str, str] = {}
 
     def __init__(self, distribution: Path):
+        """Use the Perl extracted in a folder."""
         self.home = distribution
+        # Searched before the system's own programs while modules are compiled.
         self.toolchain = [self.home / "bin"]
 
     def binaries(self) -> list[Path]:
@@ -45,6 +49,8 @@ class Perl:
     def install_modules(self, modules: list[dict], downloads: Path, work: Path, package: Path) -> None:
         """Compile the pinned modules, in order, into the package."""
         installed = work / "installed"
+        # Settings of the person who builds must not reach the modules: PERL_MM_OPT and PERL5OPT are emptied,
+        # and PERL5LIB finds only the modules built before, which the next ones may need.
         environment = {
             **os.environ,
             "PATH": os.pathsep.join([*map(str, self.toolchain), os.environ["PATH"]]),
@@ -99,13 +105,16 @@ class WindowsPerl(Perl):
     make = "gmake"
 
     def __init__(self, distribution: Path):
+        """Use an extracted Strawberry Perl: Perl is in `perl`, the compiler in `c`."""
         super().__init__(distribution / "perl")
         self.toolchain.append(distribution / "c" / "bin")
 
     def binaries(self) -> list[Path]:
+        """Add the libraries that Windows looks for beside the interpreter."""
         return [*super().binaries(), *(self.home / "bin").glob("*.dll")]
 
     def copy_to(self, package: Path) -> str:
+        """Copy Perl as on every system, then complete its standard library."""
         program = super().copy_to(package)
         self._restore_core_modules(package / "perl" / "lib")
         return program
@@ -127,4 +136,5 @@ class WindowsPerl(Perl):
             shutil.copy(compiled, library / "auto" / folder)
 
 
+#: The Perl of each system.
 PERLS: dict[str, type[Perl]] = {"macos-arm64": MacPerl, "windows-x86_64": WindowsPerl}

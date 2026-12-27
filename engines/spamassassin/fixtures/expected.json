@@ -1,7 +1,7 @@
 {
   "custom_rules": {
     "threshold": 7,
-    "finding": { "name": "SANDPOST_CUSTOM", "score": 1.2, "description": "Asks to confirm an account – è una prova" }
+    "finding": { "name": "SANDPOST_CUSTOM", "score": 1.2, "description": "Asks to confirm an account – café" }
   },
   "broken_rules": { "problems": ["scroe", "SANDPOST_BROKEN"] }
 }

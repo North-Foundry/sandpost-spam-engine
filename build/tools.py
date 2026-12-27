@@ -21,6 +21,7 @@ def download(source: dict, cache: Path) -> Path:
     target = cache / source["url"].rsplit("/", 1)[1]
     if not target.exists():
         print(f"downloading {target.name}", flush=True)
+        # Renamed when complete, so an interrupted download is never taken for the file.
         partial = target.with_name(target.name + ".partial")
         with urllib.request.urlopen(source["url"], timeout=60) as response, partial.open("wb") as file:
             shutil.copyfileobj(response, file)
@@ -40,6 +41,7 @@ def extract(archive: Path, destination: Path) -> Path:
             file.extractall(destination)
     else:
         with tarfile.open(archive) as file:
+            # The filter refuses entries that would end up outside the destination.
             file.extractall(destination, filter="data")
     entries = list(destination.iterdir())
     return entries[0] if len(entries) == 1 and entries[0].is_dir() else destination
@@ -63,6 +65,7 @@ def run(command: list, directory: Path, environment: dict) -> None:
 def write_archive(package: Path, target: Path, programs: set[str]) -> None:
     """Write the package as a compressed tar with stable order, owners and times."""
     def normalize(entry: tarfile.TarInfo) -> tarfile.TarInfo:
+        """Remove what depends on who builds and when, and leave only our program executable."""
         entry.uid = entry.gid = entry.mtime = 0
         entry.uname = entry.gname = ""
         entry.mode = 0o755 if entry.isdir() or entry.name in programs else 0o644
