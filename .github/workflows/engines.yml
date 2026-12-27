@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  spamassassin:
-    name: SpamAssassin on ${{ matrix.platform }}
+  engines:
+    name: Engines on ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -41,12 +41,12 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build and check the archive
-        run: python build/build.py spamassassin
+      - name: Build and check the archives
+        run: python build/build.py
 
       - uses: actions/upload-artifact@v7
         with:
-          name: spamassassin-${{ matrix.platform }}
+          name: engines-${{ matrix.platform }}
           path: dist/*.tar.zst
           compression-level: 0
           retention-days: 14

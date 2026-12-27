@@ -1,45 +1,20 @@
 name: Release
 
-# A tag such as spamassassin-4.0.3-1 publishes that version of that engine. A published release never
-# changes: a correction needs a new revision, and so a new tag.
+# A tag such as v0.1.0 publishes the whole repository as it is: every engine, for every system, and the
+# catalog that lists them. A published release never changes: a correction needs a new version.
 on:
   push:
-    tags: ["*-*-*"]
+    tags: ["v*.*.*"]
 
 permissions:
   contents: read
 
 concurrency:
-  # One at a time: every catalog starts from the one before.
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  check:
-    name: Check the tag
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Check that the tag names the current version of an engine
-        run: python build/catalog.py "$GITHUB_REF_NAME"
-      - name: Refuse a version that is already published
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "::error::$GITHUB_REF_NAME is already published"
-            exit 1
-          fi
-
   engines:
-    needs: check
     uses: ./.github/workflows/engines.yml
 
   publish:
@@ -64,18 +39,15 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Write the catalog
-        run: |
-          previous=()
-          latest="$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')"
-          if [ -n "$latest" ]; then
-            gh release download "$latest" --pattern catalog.json --output previous.json
-            previous=(--previous previous.json)
-          fi
-          python build/catalog.py "$GITHUB_REF_NAME" "${previous[@]}" --output dist/catalog.json
-          cat dist/catalog.json
-      # gh uploads to a draft and publishes it last, so nobody sees half a release.
+        run: python build/catalog.py "$GITHUB_REF_NAME" && cat dist/catalog.json
+      # gh uploads to a draft and publishes it last, so nobody sees half a release. It fails when the
+      # version is already published.
       - name: Create the release
         run: |
+          {
+            echo "Engines for Sandpost. \`catalog.json\` lists every archive with its size and SHA-256."
+            echo
+            jq -r '.engines[] | "- \(.name) \(.releases[0].version), revision \(.releases[0].revision)"' dist/catalog.json
+          } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/*.tar.zst dist/catalog.json --verify-tag \
-            --title "$GITHUB_REF_NAME" \
-            --notes "Engine packages for Sandpost. \`catalog.json\` lists every archive with its size and SHA-256."
+            --title "Sandpost Spam Engine $GITHUB_REF_NAME" --notes-file notes.md

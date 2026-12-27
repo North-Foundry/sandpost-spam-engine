@@ -1,4 +1,4 @@
-"""Build the archive of an engine for the system this runs on, and check it."""
+"""Build the archives of the engines for the system this runs on, and check them."""
 
 import argparse
 import platform
@@ -11,13 +11,14 @@ SYSTEMS = {("Darwin", "arm64"): "macos-arm64", ("Windows", "AMD64"): "windows-x8
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("engine", choices=sorted(ENGINES))
-    name = parser.parse_args().engine
+    parser.add_argument("engine", nargs="?", choices=sorted(ENGINES), help="only this one; without it, all of them")
+    chosen = parser.parse_args().engine
     system = SYSTEMS.get((platform.system(), platform.machine()))
     if system is None:
         raise SystemExit(f"unsupported system: {platform.system()} {platform.machine()}")
-    engine = ENGINES[name](system)
-    engine.check(engine.build())
+    for name in [chosen] if chosen else sorted(ENGINES):
+        engine = ENGINES[name](system)
+        engine.check(engine.build())
 
 
 if __name__ == "__main__":

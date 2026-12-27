@@ -14,7 +14,8 @@ format, whatever the filter behind it is.
 
 - [`protocol/`](protocol/README.md): how Sandpost and an engine talk.
 - `engines/<engine>/`: descriptor, program, pinned sources, rule template and fixtures.
-- `build/build.py`: builds the archive for the system it runs on and checks it.
+- `build/build.py`: builds the archives for the system it runs on and checks them. Add a name to
+  build one engine.
   - `engine.py`: `Engine`, what building any engine has in common.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
   - `perl.py`: `MacPerl` and `WindowsPerl`, the only part that changes between systems.
@@ -28,7 +29,7 @@ You need Python 3.12 or later, `zstd` and, on macOS, the Xcode command line tool
 the system.
 
 ```sh
-python3 build/build.py spamassassin
+python3 build/build.py
 ```
 
 It ends with the checks of `conformance/run.py`; an archive that fails them is removed. To check one again:
@@ -42,19 +43,20 @@ needs its folder in `engines/` and a subclass of `Engine`.
 
 ## Release
 
-A tag names an engine, its version and the revision of its package, all three as in its `engine.json`:
+A tag is a version of the whole repository, and its release holds everything at that point: every engine for
+every system, and `catalog.json` with their addresses, sizes and SHA-256.
 
 ```sh
-git tag -a spamassassin-4.0.3-1 -m "SpamAssassin 4.0.3, revision 1"
-git push origin spamassassin-4.0.3-1
+git tag -a v0.1.0 -m "Sandpost Spam Engine v0.1.0"
+git push origin v0.1.0
 ```
 
-The release workflow builds and checks the archives on every system, writes `catalog.json` with their
-addresses, sizes and SHA-256, and publishes everything together. If one system fails, nothing is published.
-The catalog also keeps the engines and versions of the previous release.
+If an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
+so it always gets the archives it knows. Until 1.0.0, increase the second number when an engine is added,
+removed or updated to another version, and the third when a package is only corrected.
 
-A published release never changes. To correct a package, or update its Perl or its rules, increase
-`revision` and use a new tag. Sandpost copies the catalog of one tag, so it always gets the archives it knows.
+A published release never changes. Each engine also keeps its own version and `revision` in `engine.json`:
+increase the revision whenever its package changes, or installed copies are not offered the update.
 
 ## Licenses
 
