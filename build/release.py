@@ -9,7 +9,7 @@ from engine import ROOT
 
 VERSION = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 #: Files of the build that never change what a package contains.
-WITHOUT_EFFECT = {"build/catalog.py", "build/release.py"}
+WITHOUT_EFFECT = {"build/catalog.py", "build/notes.py", "build/release.py"}
 
 
 def git(*arguments: str) -> str:
@@ -37,17 +37,36 @@ def engines_at(commit: str) -> dict[str, tuple[str, int]]:
     return engines
 
 
+def notes_path(tag: str) -> str:
+    """Return where the notes of a version are written."""
+    return f"release-notes/{tag}.md"
+
+
+def previous_tag(tag: str) -> str | None:
+    """Return the greatest version tag beside this one."""
+    others = [other for other in git("tag", "--list", "v*").split() if VERSION.fullmatch(other) and other != tag]
+    return max(others, key=parse, default=None)
+
+
+def find_missing_notes(tag: str, commit: str, previous: str | None) -> list[str]:
+    """Return a problem when the commit has no notes for the version, with the commits to write them from."""
+    path = notes_path(tag)
+    if git("ls-tree", "--name-only", commit, path) and git("show", f"{commit}:{path}").strip():
+        return []
+    commits = git("log", "--reverse", "--format=    %s", f"{previous}..{commit}" if previous else commit)
+    return [f"{path} is missing or empty: write and commit what changed for people, from these commits:\n{commits}"]
+
+
 def find_problems(tag: str, commit: str) -> list[str]:
     """Return why the commit cannot be released with this tag."""
     version = parse(tag)
-    others = [other for other in git("tag", "--list", "v*").split() if VERSION.fullmatch(other) and other != tag]
-    if not others:
-        return []
-    previous = max(others, key=parse)
+    previous = previous_tag(tag)
+    problems = find_missing_notes(tag, commit, previous)
+    if previous is None:
+        return problems
     if version <= parse(previous):
         return [f"{tag} must be greater than {previous}"]
 
-    problems = []
     before, now = engines_at(previous), engines_at(commit)
     changed = set(git("diff", "--name-only", previous, commit).splitlines()) - WITHOUT_EFFECT
     for name in sorted(before.keys() & now.keys()):

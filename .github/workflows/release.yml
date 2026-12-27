@@ -47,8 +47,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      # Every tag, for the link to what changed since the version before.
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
@@ -59,14 +61,11 @@ jobs:
           merge-multiple: true
       - name: Write the catalog
         run: python build/catalog.py "$GITHUB_REF_NAME" && cat dist/catalog.json
+      - name: Write the text of the release
+        run: python build/notes.py "$GITHUB_REF_NAME" --output notes.md && cat notes.md
       # gh uploads to a draft and publishes it last, so nobody sees half a release. It fails when the
       # version is already published.
-      - name: Create the release
+      - name: Publish the release
         run: |
-          {
-            echo "Engines for Sandpost. \`catalog.json\` lists every archive with its size and SHA-256."
-            echo
-            jq -r '.engines[] | "- \(.name) \(.releases[0].version), revision \(.releases[0].revision)"' dist/catalog.json
-          } > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.zst dist/catalog.json --verify-tag \
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.zst dist/catalog.json --verify-tag --latest \
             --title "Sandpost Spam Engine $GITHUB_REF_NAME" --notes-file notes.md

@@ -20,8 +20,10 @@ format, whatever the filter behind it is.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
   - `perl.py`: `MacPerl` and `WindowsPerl`, the only part that changes between systems.
   - `catalog.py`: writes the catalog of a release.
+  - `notes.py`: writes the text of a release.
   - `release.py`: checks that a tag follows the rules on versions.
   - `tools.py`: pinned downloads, extraction and the final archive.
+- `release-notes/`: what changed in each version, for the people who use it.
 - `conformance/run.py`: the same checks for every engine, run against the finished archive.
 
 Working on this repository? Start from [AGENTS.md](AGENTS.md).

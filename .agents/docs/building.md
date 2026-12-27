@@ -18,7 +18,7 @@ GitHub runs the same command on each system.
 | `spamassassin.py` | `SpamAssassin`: what goes in its package |
 | `perl.py` | `MacPerl`, `WindowsPerl`: how each system's Perl is arranged and compiles modules |
 | `tools.py` | Downloads, extraction, compression |
-| `catalog.py`, `release.py` | Only for releases, see [releases.md](releases.md) |
+| `catalog.py`, `notes.py`, `release.py` | Only for releases, see [releases.md](releases.md) |
 
 Two builds of the same commit do not give identical archives, because compiled modules differ. The archives
 people get are the ones GitHub built for the release, never one built on a personal computer.
