@@ -41,7 +41,7 @@ python3 build/build.py
 It ends with the checks of `conformance/run.py`; an archive that fails them is removed. To check one again:
 
 ```sh
-python3 conformance/run.py dist/spamassassin-4.0.3-1-macos-arm64.tar.zst
+python3 conformance/run.py dist/spamassassin-4.0.3-2-macos-arm64.tar.zst
 ```
 
 A new system needs a class in `perl.py`, its Perl in `sources.json` and its name in `build.py`. A new engine

@@ -2,7 +2,7 @@
   "id": "spamassassin",
   "name": "SpamAssassin",
   "version": "4.0.3",
-  "revision": 1,
+  "revision": 2,
   "protocol": 1,
   "homepage": "https://spamassassin.apache.org/",
   "license": "Apache-2.0",
