@@ -40,11 +40,8 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build the archive
+      - name: Build and check the archive
         run: python build/build.py spamassassin
-
-      - name: Check the archive
-        run: python conformance/run.py dist/spamassassin-*.tar.zst
 
       - uses: actions/upload-artifact@v7
         with:
