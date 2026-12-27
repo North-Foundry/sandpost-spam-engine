@@ -20,6 +20,7 @@ format, whatever the filter behind it is.
   - `spamassassin.py`: `SpamAssassin`, what goes in its package. The same on every system.
   - `perl.py`: `MacPerl` and `WindowsPerl`, the only part that changes between systems.
   - `catalog.py`: writes the catalog of a release.
+  - `release.py`: checks that a tag follows the rules on versions.
   - `tools.py`: pinned downloads, extraction and the final archive.
 - `conformance/run.py`: the same checks for every engine, run against the finished archive.
 
@@ -47,11 +48,13 @@ A tag is a version of the whole repository, and its release holds everything at 
 every system, and `catalog.json` with their addresses, sizes and SHA-256.
 
 ```sh
-git tag -a v0.1.0 -m "Sandpost Spam Engine v0.1.0"
-git push origin v0.1.0
+python3 build/release.py v0.2.0
+git tag -a v0.2.0 -m "Sandpost Spam Engine v0.2.0"
+git push origin v0.2.0
 ```
 
-If an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
+`build/release.py` checks the rules on versions, which are in [AGENTS.md](AGENTS.md); the release workflow runs
+it again. If it refuses the tag, or an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
 so it always gets the archives it knows. Until 1.0.0, increase the second number when an engine is added,
 removed or updated to another version, and the third when a package is only corrected.
 
