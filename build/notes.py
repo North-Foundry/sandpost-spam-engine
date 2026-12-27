@@ -9,7 +9,12 @@ from release import notes_path, previous_tag
 
 REPOSITORY = "https://github.com/North-Foundry/sandpost-spam-engine"
 #: How the table calls each system. One that is missing here appears with its short name.
-SYSTEM_NAMES = {"macos-arm64": "macOS, Apple silicon", "windows-x86_64": "Windows, x86_64"}
+SYSTEM_NAMES = {
+    "macos-arm64": "macOS, Apple silicon",
+    "windows-x86_64": "Windows, x86_64",
+    "linux-x86_64": "Linux, x86_64",
+    "linux-arm64": "Linux, ARM64",
+}
 
 
 def describe_packages(catalog: dict) -> str:
