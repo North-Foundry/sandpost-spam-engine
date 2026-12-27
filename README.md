@@ -8,7 +8,7 @@ format, whatever the filter behind it is.
 
 | Engine | macOS 15 or later, arm64 | Windows x86_64 | Linux |
 |---|---|---|---|
-| SpamAssassin 4.0.3 | yes | yes | not yet |
+| SpamAssassin 4.0.3, 4.0.2 | yes | yes | not yet |
 
 ## Layout
 
