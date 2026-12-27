@@ -5,7 +5,8 @@ for every system, and their catalog. A single engine is never tagged.
 
 | What changed since the last release | Tag | Revision in `versions/<version>.json` |
 |---|---|---|
-| Engine or version added or removed, or a system added | second number: `v0.2.0` | 1 for a new version |
+| Engine added or removed, version removed, or a system added | second number: `v0.2.0` | 1 for a new version |
+| Version of a known engine added | third number: `v0.1.1` | 1 for the new version |
 | Only the package corrected: our program, Perl, a module, the rules | third number: `v0.1.1` | increased |
 | Only documents or checks | no release needed | same |
 

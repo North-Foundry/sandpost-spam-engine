@@ -100,8 +100,10 @@ def find_problems(tag: str, commit: str) -> list[str]:
         elif affected and new == old:
             problems.append(f"{name} {number}: its package changed since {previous}, increase revision in {own}")
 
-    if before.keys() != now.keys() and version[:2] == parse(previous)[:2]:
-        problems.append(f"an engine or a version was added or removed since {previous}: increase the second number")
+    # One more version of a known engine takes nothing away from people, so the third number is enough.
+    engines_changed = {name for name, _ in before} != {name for name, _ in now}
+    if (engines_changed or before.keys() - now.keys()) and version[:2] == parse(previous)[:2]:
+        problems.append(f"an engine was added, or something was removed, since {previous}: increase the second number")
     return problems
 
 

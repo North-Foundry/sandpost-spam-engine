@@ -62,7 +62,7 @@ git push origin v0.2.0
 `build/release.py` checks the rules on [versions](.agents/docs/releases.md); the release workflow runs
 it again. If it refuses the tag, or an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
 so it always gets the archives it knows. Until 1.0.0, increase the second number when an engine is added,
-or a version is added or removed, and the third when a package is only corrected.
+or anything is removed, and the third when a version is added or a package is only corrected.
 
 A published release never changes. Each engine version also has a `revision` in `versions/<version>.json`:
 increase it whenever its package changes, or installed copies are not offered the update.
