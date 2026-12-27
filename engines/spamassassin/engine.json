@@ -1,0 +1,15 @@
+{
+  "id": "spamassassin",
+  "name": "SpamAssassin",
+  "version": "4.0.3",
+  "revision": 1,
+  "protocol": 1,
+  "homepage": "https://spamassassin.apache.org/",
+  "license": "Apache-2.0",
+  "score": { "kind": "points", "spam_direction": "higher", "decimals": 1 },
+  "custom_rules": {
+    "directory": "spamassassin/rules",
+    "extensions": ["cf"],
+    "template": "rules-template"
+  }
+}

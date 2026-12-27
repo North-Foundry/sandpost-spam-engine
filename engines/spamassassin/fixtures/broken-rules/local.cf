@@ -1,0 +1,2 @@
+scroe MIME_HTML_ONLY 1
+header SANDPOST_BROKEN Subject =~ /(/

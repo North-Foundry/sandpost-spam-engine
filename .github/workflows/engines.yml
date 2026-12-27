@@ -1,0 +1,54 @@
+name: Engines
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spamassassin:
+    name: SpamAssassin on ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            platform: macos-arm64
+          - runner: windows-2025
+            platform: windows-x86_64
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build the archive
+        run: python build/build.py spamassassin
+
+      - name: Check the archive
+        run: python conformance/run.py dist/spamassassin-*.tar.zst
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spamassassin-${{ matrix.platform }}
+          path: dist/*.tar.zst
+          compression-level: 0
+          retention-days: 14

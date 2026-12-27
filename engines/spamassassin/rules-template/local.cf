@@ -1,0 +1,14 @@
+# Your own SpamAssassin rules. They are read after the official ones, so they win.
+# Remove the "#" from the lines you need, then reload the rules in Sandpost.
+# Reference: https://spamassassin.apache.org/full/4.0.x/doc/Mail_SpamAssassin_Conf.html
+
+# Score from which SpamAssassin calls a message spam.
+# required_score 5
+
+# Change how much a rule counts; 0 turns it off.
+# score MIME_HTML_ONLY 2.5
+
+# A rule of your own.
+# header   MY_OFFER  Subject =~ /special offer/i
+# describe MY_OFFER  Subject contains "special offer"
+# score    MY_OFFER  1.5
