@@ -1,0 +1,32 @@
+# How an archive is built
+
+`python3 build/build.py` builds every engine for the system it runs on; add a name to build only one. It
+cannot build for another system, because modules are compiled and the result is tried where it was built.
+GitHub runs the same command on each system.
+
+1. Empty `.build/<engine>/work` and `.build/<engine>/package`. `downloads` stays, as a cache.
+2. Download what `sources.json` lists and check every checksum, also of files already in the cache.
+3. Fill `package`: interpreter, compiled modules, filter, its rules, our program, licenses.
+4. Write `engine.json` with the start command and the system.
+5. Compress `package` into `dist/`.
+6. Run `conformance/run.py` on the archive, and remove it if a check fails.
+
+| File in `build/` | Holds |
+|---|---|
+| `build.py` | The command, the list of engines and the list of systems |
+| `engine.py` | `Engine`: what is common to every engine |
+| `spamassassin.py` | `SpamAssassin`: what goes in its package |
+| `perl.py` | `MacPerl`, `WindowsPerl`: how each system's Perl is arranged and compiles modules |
+| `tools.py` | Downloads, extraction, compression |
+| `catalog.py`, `release.py` | Only for releases, see [releases.md](releases.md) |
+
+Two builds of the same commit do not give identical archives, because compiled modules differ. The archives
+people get are the ones GitHub built for the release, never one built on a personal computer.
+
+## Good to know
+
+- On macOS modules are compiled for macOS 15, the oldest that our Perl supports. Without
+  `MACOSX_DEPLOYMENT_TARGET` they would need the macOS of the computer that builds them.
+- Strawberry Perl keeps newer copies of some core modules among its extra ones, with their compiled part
+  only there. `WindowsPerl` brings them back.
+- GitHub sometimes has no macOS machine free and the job waits or fails without starting. Run it again.

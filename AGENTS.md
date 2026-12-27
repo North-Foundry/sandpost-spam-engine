@@ -1,7 +1,13 @@
 # Instructions for this repository
 
-This repository builds the spam engines that Sandpost downloads and runs on people's computers. Read
-`README.md` for the layout and the commands, and `protocol/README.md` before touching an engine.
+This repository builds the spam engines that Sandpost downloads and runs on people's computers. Read the
+documents that your change touches before editing, and update them with it:
+
+- `.agents/docs/overview.md`: what the repository is for, its words and why it works this way. Start here.
+- `.agents/docs/building.md`: how an archive is built and what each build file does.
+- `.agents/docs/adding.md`: updating an engine, adding an engine or a system.
+- `.agents/docs/releases.md`: versions, tags, publishing and what enforces the rules.
+- `protocol/README.md`: how Sandpost and an engine talk.
 
 ## Rules
 
@@ -18,30 +24,8 @@ This repository builds the spam engines that Sandpost downloads and runs on peop
 6. **Packages include the licenses** of everything in them.
 7. **Descriptor and protocol are a contract** with published versions of Sandpost. An incompatible change
    needs a new `protocol` number.
-
-## Versions
-
-- A tag `vX.Y.Z` is a version of the **whole repository**. Never tag a single engine.
-- Until 1.0.0: increase `Y` when an engine is added, removed or updated to another version, or a system is
-  added; increase `Z` when a package is only corrected.
-- When the package of an engine changes but its version does not, increase `revision` in its `engine.json`.
-  With a new version, `revision` starts again from 1. Without this, installed copies never get the change.
-- **A published release never changes.** Do not move a tag, replace a file or publish a version again: fix
-  the problem in a new version.
-
-## Publishing a release
-
-Publish only when the maintainer asks for it. Commit to `main`, wait for the checks on every system, then:
-
-```sh
-python3 build/release.py v0.2.0
-git tag -a v0.2.0 -m "Sandpost Spam Engine v0.2.0"
-git push origin v0.2.0
-```
-
-`build/release.py` refuses a tag that breaks the rules on versions, and the release workflow runs it again.
-Never create a release or upload its files by hand. Sandpost then copies the `catalog.json` of that release,
-unchanged, into `crates/sandpost-spam-check/catalog.json`.
+8. **Versions are of the whole repository**, as `vX.Y.Z`, and a published release never changes. Never move a
+   tag, replace a file or tag a single engine. Publish only when the maintainer asks for it.
 
 ## Style
 

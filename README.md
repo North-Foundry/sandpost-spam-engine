@@ -24,6 +24,8 @@ format, whatever the filter behind it is.
   - `tools.py`: pinned downloads, extraction and the final archive.
 - `conformance/run.py`: the same checks for every engine, run against the finished archive.
 
+Working on this repository? Start from [AGENTS.md](AGENTS.md).
+
 ## Build and test
 
 You need Python 3.12 or later, `zstd` and, on macOS, the Xcode command line tools. Nothing is installed on
@@ -53,7 +55,7 @@ git tag -a v0.2.0 -m "Sandpost Spam Engine v0.2.0"
 git push origin v0.2.0
 ```
 
-`build/release.py` checks the rules on versions, which are in [AGENTS.md](AGENTS.md); the release workflow runs
+`build/release.py` checks the rules on [versions](.agents/docs/releases.md); the release workflow runs
 it again. If it refuses the tag, or an engine fails its checks on one system, nothing is published. Sandpost copies the catalog of one version,
 so it always gets the archives it knows. Until 1.0.0, increase the second number when an engine is added,
 removed or updated to another version, and the third when a package is only corrected.
