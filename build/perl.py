@@ -17,6 +17,8 @@ class Perl:
     #: Path of the interpreter, the same in the distribution and in the package.
     program: str
     make: str
+    #: Variables that compiling modules needs beside the common ones.
+    environment: dict[str, str] = {}
 
     def __init__(self, distribution: Path):
         self.home = distribution
@@ -50,6 +52,7 @@ class Perl:
             "PERL5LIB": str(installed / "lib" / "perl5"),
             "PERL_MM_OPT": "",
             "PERL5OPT": "",
+            **self.environment,
         }
         for module in modules:
             archive = download(module, downloads)
@@ -85,6 +88,8 @@ class MacPerl(Perl):
 
     program = "bin/perl"
     make = "make"
+    # The oldest macOS the distribution supports; by default modules would need the one they are built on.
+    environment = {"MACOSX_DEPLOYMENT_TARGET": "15.0"}
 
 
 class WindowsPerl(Perl):
