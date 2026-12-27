@@ -50,7 +50,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          # Archives still run on macOS 15 (see MacPerl), but GitHub often has no free machine with it.
+          - runner: macos-26
             platform: macos-arm64
           - runner: ubuntu-24.04-arm
             platform: linux-arm64

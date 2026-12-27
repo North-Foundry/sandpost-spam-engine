@@ -45,4 +45,5 @@ people get are the ones GitHub built for that release or an earlier one, never o
   stays beside `perl`, because Perl finds its library from the program that runs. GitHub tries them in Alpine too.
 - Strawberry Perl keeps newer copies of some core modules among its extra ones, with their compiled part
   only there. `WindowsPerl` brings them back.
+- GitHub builds and tries the macOS archives on macOS 26, so nothing tries them on macOS 15 automatically.
 - GitHub sometimes has no macOS machine free and the job waits or fails without starting. Run it again.
