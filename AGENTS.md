@@ -43,7 +43,24 @@ In a new clone, first run `git config core.hooksPath .githooks`: it refuses wron
 8. **Versions are of the whole repository**, as `vX.Y.Z`, and a published release never changes. Never move a
    tag, replace a file or tag a single engine. Publish only when the maintainer asks for it.
 
-## Style
+## Language
 
-- Python: standard library only, type hints, a docstring for every function. Comments say why, not what.
-- Text in English. Commits as `type(scope): summary`, for example `fix(spamassassin): …`.
+**The language of this repository is English**, whatever language you are asked in. This holds for Markdown,
+comments, docstrings, names, messages, test data, release notes, tags and commits. Write it plainly: short
+sentences, common words. Characters of other languages belong only in tests that need them, such as `Café`.
+
+## Python
+
+- Standard library only, and type hints everywhere.
+- **Every module, class, function and method has a docstring**, private, nested and test ones included. It says
+  what the thing does or returns, in one line when that is enough.
+- Constants and class attributes that are not obvious have a `#:` comment above them.
+- Comment the reason of whatever would surprise a reader: a workaround, an order that matters, something a
+  system does differently, a check that seems useless. Do not repeat in words what the code already says.
+- Keep comments true: when you change code, change its comments and docstrings with it.
+
+Perl, shell and workflows follow the same rule: say why, next to the line that needs it.
+
+## Commits
+
+`type(scope): summary`, for example `fix(spamassassin): keep the core Perl modules`.
