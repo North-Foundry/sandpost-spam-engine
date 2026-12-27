@@ -9,6 +9,22 @@ documents that your change touches before editing, and update them with it:
 - `.agents/docs/releases.md`: versions, tags, publishing and what enforces the rules.
 - `protocol/README.md`: how Sandpost and an engine talk.
 
+## When you are asked for a tag or a release
+
+Do these in order, and stop at the first that fails. Never go around a refusal: fix its cause.
+
+1. Read `.agents/docs/releases.md` and choose the version `vX.Y.Z` from what changed.
+2. Write `release-notes/vX.Y.Z.md`. **Its name is exactly the name of the tag.** It holds a few lines, each
+   `- Added …`, `- Updated …`, `- Changed …`, `- Fixed …` or `- Removed …`, in plain English and ending with
+   a full stop. GitHub publishes them as the text of the release.
+3. Run `python3 build/release.py vX.Y.Z` after committing, then push `main`.
+4. Wait until Release rules and Engines, on every system, are green **on that commit**.
+5. Create the annotated tag on that commit and push it. GitHub builds, checks and publishes.
+
+Never use `--no-verify`, disable a ruleset, or create a release by hand.
+
+In a new clone, first run `git config core.hooksPath .githooks`: it refuses wrong pushes before GitHub does.
+
 ## Rules
 
 1. **No third-party files in Git.** Perl, SpamAssassin, rules and modules are downloaded by the build from

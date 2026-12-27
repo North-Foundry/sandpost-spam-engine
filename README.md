@@ -26,12 +26,13 @@ format, whatever the filter behind it is.
 - `release-notes/`: what changed in each version, for the people who use it.
 - `conformance/run.py`: the same checks for every engine, run against the finished archive.
 
-Working on this repository? Start from [AGENTS.md](AGENTS.md).
+Working on this repository? Start from [AGENTS.md](AGENTS.md), and run
+`git config core.hooksPath .githooks` once.
 
 ## Build and test
 
-You need Python 3.12 or later, `zstd` and, on macOS, the Xcode command line tools. Nothing is installed on
-the system.
+You need Python 3.12 or later (the `python3` of macOS is older: use for example `python3.13`), `zstd` and,
+on macOS, the Xcode command line tools. Nothing is installed on the system.
 
 ```sh
 python3 build/build.py

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Refuse to push a tag or a main that breaks the rules on releases. Enable it once in every clone with:
+#   git config core.hooksPath .githooks
+# GitHub checks the same rules again, so skipping this only delays the refusal.
+status=0
+while read -r _ commit reference _; do
+    case "$commit" in
+        *[!0]*) ;;
+        *)
+            case "$reference" in
+                refs/tags/v*) echo "$reference: a version tag is never deleted" >&2; status=1 ;;
+            esac
+            continue
+            ;;
+    esac
+    case "$reference" in
+        refs/tags/*) python3 build/release.py "${reference#refs/tags/}" --commit "$commit^{commit}" || status=1 ;;
+        refs/heads/main) python3 build/release.py --commit "$commit" || status=1 ;;
+    esac
+done
+exit $status

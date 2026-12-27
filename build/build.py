@@ -2,6 +2,7 @@
 
 import argparse
 import platform
+import sys
 
 from spamassassin import SpamAssassin
 
@@ -10,6 +11,8 @@ SYSTEMS = {("Darwin", "arm64"): "macos-arm64", ("Windows", "AMD64"): "windows-x8
 
 
 def main() -> None:
+    if sys.version_info < (3, 12):
+        raise SystemExit("Python 3.12 or later is needed, for example python3.13 build/build.py")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", nargs="?", choices=sorted(ENGINES), help="only this one; without it, all of them")
     chosen = parser.parse_args().engine

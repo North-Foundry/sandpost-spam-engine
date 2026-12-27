@@ -8,6 +8,8 @@ on:
       - "build/**"
       - "conformance/**"
       - "engines/**"
+      # The commit that prepares a release needs these checks before it can be tagged.
+      - "release-notes/**"
       - "LICENSE"
       - ".github/workflows/engines.yml"
   pull_request:
@@ -23,6 +25,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rules:
+    name: Release rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Every tag and commit, to compare with the version before.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Check the version being prepared
+        run: python build/release.py
+
   engines:
     name: Engines on ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}

@@ -35,12 +35,21 @@ release. People get the new packages with the next version of Sandpost.
 since the last version but is written for the people who use the engines. Without it the tag is refused, and
 `build/release.py` prints those commits.
 
-- One change for each point, starting with Added, Updated, Fixed or Removed, in plain English.
+- The file has the exact name of the tag: `release-notes/v0.2.0.md` for `v0.2.0`.
+- One change for each line, as `- Added ….`, `- Updated ….`, `- Changed ….`, `- Fixed ….` or `- Removed ….`,
+  in plain English. Twelve at most; a few are better.
 - Say what is different for the person, not how it was done. Leave out refactors, tests and documents.
 - Say when scores can change, for example with new rules or a new version of an engine.
 - Only the list: the workflow adds the title, the packages and the link to every change.
 
 ## What enforces this
+
+`build/release.py` runs before every push (`.githooks/pre-push`, enabled in each clone with
+`git config core.hooksPath .githooks`), on every push to `main` that prepares a release and again from the tag.
+The rulesets are on GitHub and hold for everybody, whatever is installed on their computer.
+
+Tag the commit that adds the notes, or a later one that ran the checks: a commit that only changes documents
+does not run them, so its tag is refused.
 
 | Rule | Enforced by |
 |---|---|
@@ -48,7 +57,8 @@ since the last version but is written for the people who use the engines. Withou
 | A version tag is never moved or deleted | GitHub ruleset "Version tags never change" |
 | The tag is on `main`, and greater than the last | Release workflow |
 | Revision and second number are increased when needed | `build/release.py` |
-| The version has its notes | `build/release.py` |
+| The version has its notes, well written and with the right name | `build/release.py` |
+| The tagged commit passed Release rules and the checks of every system | GitHub ruleset "Version tags need green checks" |
 | Every archive exists and works | `conformance/run.py`, `build/catalog.py` |
 
 If a release fails without publishing anything and the cause is GitHub, run the workflow again. If the cause

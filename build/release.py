@@ -1,5 +1,8 @@
 """Check that a tag may become a release. Run it before creating the tag; the release workflow runs it again."""
 
+# The push hook runs this with the python3 of the system, which on macOS is 3.9.
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -8,8 +11,11 @@ import subprocess
 from engine import ROOT
 
 VERSION = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
+#: A line of the notes: one change, in one sentence or more.
+CHANGE = re.compile(r"- (Added|Updated|Changed|Fixed|Removed) \S.*\.")
+MAXIMUM_CHANGES = 12
 #: Files of the build that never change what a package contains.
-WITHOUT_EFFECT = {"build/catalog.py", "build/notes.py", "build/release.py"}
+WITHOUT_EFFECT = {"build/build.py", "build/catalog.py", "build/notes.py", "build/release.py"}
 
 
 def git(*arguments: str) -> str:
@@ -48,20 +54,26 @@ def previous_tag(tag: str) -> str | None:
     return max(others, key=parse, default=None)
 
 
-def find_missing_notes(tag: str, commit: str, previous: str | None) -> list[str]:
-    """Return a problem when the commit has no notes for the version, with the commits to write them from."""
+def find_notes_problems(tag: str, commit: str, previous: str | None) -> list[str]:
+    """Return what is wrong with the notes of a version; without notes, show the commits to write them from."""
     path = notes_path(tag)
-    if git("ls-tree", "--name-only", commit, path) and git("show", f"{commit}:{path}").strip():
-        return []
-    commits = git("log", "--reverse", "--format=    %s", f"{previous}..{commit}" if previous else commit)
-    return [f"{path} is missing or empty: write and commit what changed for people, from these commits:\n{commits}"]
+    lines = []
+    if git("ls-tree", "--name-only", commit, path):
+        lines = [line for line in git("show", f"{commit}:{path}").splitlines() if line.strip()]
+    if not lines:
+        commits = git("log", "--reverse", "--format=    %s", f"{previous}..{commit}" if previous else commit)
+        return [f"{path} is missing or empty: write and commit what changed for people, from these commits:\n{commits}"]
+    problems = [f"{path}: not a change as '- Added ….': {line}" for line in lines if not CHANGE.fullmatch(line)]
+    if len(lines) > MAXIMUM_CHANGES:
+        problems.append(f"{path}: {len(lines)} changes, keep the {MAXIMUM_CHANGES} that matter most")
+    return problems
 
 
 def find_problems(tag: str, commit: str) -> list[str]:
     """Return why the commit cannot be released with this tag."""
     version = parse(tag)
     previous = previous_tag(tag)
-    problems = find_missing_notes(tag, commit, previous)
+    problems = find_notes_problems(tag, commit, previous)
     if previous is None:
         return problems
     if version <= parse(previous):
@@ -85,15 +97,37 @@ def find_problems(tag: str, commit: str) -> list[str]:
     return problems
 
 
+def find_next(commit: str) -> str | None:
+    """Return the version that the commit prepares: the one with notes and no tag yet."""
+    paths = git("ls-tree", "--name-only", commit, "release-notes/").split()
+    names = [path.removeprefix("release-notes/") for path in paths]
+    tags = set(git("tag", "--list", "v*").split())
+    versions = []
+    for name in names:
+        tag = name.removesuffix(".md")
+        if name == tag or VERSION.fullmatch(tag) is None:
+            raise SystemExit(f"release-notes/{name}: the name must be a version, such as v0.1.0.md")
+        if tag not in tags:
+            versions.append(tag)
+    if len(versions) > 1:
+        raise SystemExit(f"notes for more than one version without a tag: {', '.join(sorted(versions))}")
+    return versions[0] if versions else None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tag")
+    parser.add_argument("tag", nargs="?", help="without it, the version that has notes and no tag yet")
     parser.add_argument("--commit", default="HEAD")
     options = parser.parse_args()
-    problems = find_problems(options.tag, options.commit)
+    following = find_next(options.commit)
+    tag = options.tag or following
+    if tag is None:
+        print("no release is being prepared")
+        return
+    problems = find_problems(tag, options.commit)
     if problems:
-        raise SystemExit("\n".join([f"{options.tag} cannot be released:", *(f"- {problem}" for problem in problems)]))
-    print(f"{options.tag} can be released")
+        raise SystemExit("\n".join([f"{tag} cannot be released:", *(f"- {problem}" for problem in problems)]))
+    print(f"{tag} can be released")
 
 
 if __name__ == "__main__":
