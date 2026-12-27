@@ -134,11 +134,20 @@ def run(archive: Path, folder: Path) -> None:
         assert expected["custom_rules"]["finding"] in result["findings"], result
         print("  ok  applies custom rules")
 
-        def validate(rules: Path) -> dict:
-            engine = Engine(package, state, home, "--rules", str(rules), "--validate")
+        def validate(rules: Path, *arguments: str) -> dict:
+            engine = Engine(package, state, home, "--rules", str(rules), *arguments, "--validate")
             response = engine.receive(START_TIMEOUT)
             engine.stop()
             return response
+
+        if descriptor.get("default_rules", {}).get("optional"):
+            alone = Engine(package, state, home, "--rules", str(fixtures / "custom-rules"), "--without-default-rules")
+            step("starts without its own rules", alone.start)
+            result = alone.check(1, NORMAL)
+            alone.stop()
+            assert result["findings"] == [expected["custom_rules"]["finding"]], result
+            response = step("validates custom rules alone", lambda: validate(fixtures / "custom-rules", "--without-default-rules"))
+            assert response["valid"], response
 
         for name, rules in (("custom rules", fixtures / "custom-rules"), ("the rules template", package / "rules-template")):
             response = step(f"accepts {name}", lambda: validate(rules))

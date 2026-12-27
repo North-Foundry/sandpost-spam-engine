@@ -3,6 +3,7 @@
 use strict;
 use warnings;
 
+use File::Copy qw(copy);
 use FindBin;
 use lib "$FindBin::RealBin/modules", "$FindBin::RealBin/spamassassin";
 use Getopt::Long;
@@ -15,8 +16,8 @@ use constant MAXIMUM_LINE        => 64 * 1024;
 use constant MAXIMUM_DESCRIPTION => 1024;
 
 my %option;
-GetOptions(\%option, 'state=s', 'rules=s', 'validate') && $option{state} && -d $option{state}
-  or die "usage: engine.pl --state <directory> [--rules <directory>] [--validate]\n";
+GetOptions(\%option, 'state=s', 'rules=s', 'without-default-rules', 'validate') && $option{state} && -d $option{state}
+  or die "usage: engine.pl --state <directory> [--rules <directory>] [--without-default-rules] [--validate]\n";
 
 # Responses get a handle of their own, so nothing SpamAssassin prints can end up among them.
 open(my $responses, '>&', \*STDOUT) or die "cannot duplicate standard output: $!\n";
@@ -33,7 +34,7 @@ if ($option{validate}) {
 serve();
 exit 0;
 
-# Create SpamAssassin with the packaged rules followed by the user's. Nothing outside the package,
+# Create SpamAssassin with the packaged rules, unless they are turned off, followed by the user's. Nothing outside the package,
 # the state directory and the user's rules is read, and no network test runs.
 sub create_engine {
     my $user_rules = $option{rules};
@@ -41,8 +42,10 @@ sub create_engine {
         $user_rules = "$option{state}/no-rules";
         mkdir $user_rules;
     }
+    my $rules = "$FindBin::RealBin/rules";
+    $rules = without_rules($rules) if $option{'without-default-rules'};
     return Mail::SpamAssassin->new({
-        rules_filename      => "$FindBin::RealBin/rules",
+        rules_filename      => $rules,
         site_rules_filename => $user_rules,
         userprefs_filename  => "$option{state}/user_prefs",
         userstate_dir       => $option{state},
@@ -51,6 +54,19 @@ sub create_engine {
         # Before the user's files, so they can still turn learning on.
         pre_config_text     => "use_bayes 0\n",
     });
+}
+
+# Copy only what the user's rules may need, the plugins and the list of public domains, and return the directory.
+sub without_rules {
+    my ($rules) = @_;
+    my $directory = "$option{state}/without-rules";
+    mkdir $directory;
+    opendir(my $entries, $rules) or die "cannot read $rules: $!\n";
+    for my $name (grep { /\.pre\z/ || $_ eq '20_aux_tlds.cf' } readdir $entries) {
+        copy("$rules/$name", "$directory/$name") or die "cannot copy $name: $!\n";
+    }
+    closedir $entries;
+    return $directory;
 }
 
 # Report every problem SpamAssassin finds in the rules.
