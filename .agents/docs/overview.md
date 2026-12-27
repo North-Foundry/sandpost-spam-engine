@@ -36,5 +36,6 @@ release v0.1.0 ── catalog.json ───────► copied into its sour
   not take Sandpost down with it.
 - **The engine's own numbers**, because 5 in one filter is not 5 in another. Sandpost shows what the engine
   reports; the descriptor says how to read it.
-- **Rules in the person's home**, in `~/Sandpost/<engine>/rules`, because they must survive updates and
-  removals. Sandpost creates the folder from `rules-template` once and then never writes in it.
+- **Rules in the person's home**, in `~/.sandpost/<engine>`, because they must survive updates and
+  removals. Sandpost creates the folder from `rules-template` once and then never writes in it. Up to
+  0.6.0-beta.2 it reads the folder named by `custom_rules.directory`, so descriptors keep that field.
