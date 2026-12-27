@@ -39,6 +39,7 @@ class Engine:
         """Start the engine as its descriptor says, with extra arguments after the state folder."""
         descriptor = json.loads((package / "engine.json").read_text(encoding="utf-8"))
         program, *rest = descriptor["command"]
+        self.higher_is_spam = descriptor["score"]["spam_direction"] == "higher"
         # The same reduced environment that Sandpost uses. With an empty PATH, an engine that needs a program
         # of the system fails here and not on a person's computer.
         needed = ("SYSTEMROOT", "SystemDrive", "TEMP", "TMP", "TMPDIR")
@@ -91,6 +92,12 @@ class Engine:
         assert response["type"] == "result" and response["id"] == identifier, response
         assert "score" in response or "engine_verdict" in response, response
         assert isinstance(response.get("score", {"value": 0.0})["value"], (int, float)), response
+        score = response.get("score", {})
+        if "threshold" in score and "engine_verdict" in response:
+            # Sandpost shows both, so they must agree.
+            distance = score["value"] - score["threshold"]
+            reached = distance >= 0 if self.higher_is_spam else distance <= 0
+            assert response["engine_verdict"]["is_spam"] == reached, f"the verdict contradicts the score: {response}"
         return response
 
     def stop(self) -> None:
