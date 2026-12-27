@@ -89,6 +89,24 @@ def copy_perl(perl: Path, package: Path) -> None:
         }
 
     shutil.copytree(perl / "lib", package / "perl" / "lib", ignore=unused)
+    if WINDOWS:
+        restore_core_modules(perl / "vendor" / "lib", package / "perl" / "lib")
+
+
+def restore_core_modules(vendor: Path, library: Path) -> None:
+    """Bring back the core modules that Strawberry Perl keeps, updated, among its extra ones.
+
+    For these the standard library has the Perl file but not the compiled part, as for Socket.
+    """
+    for compiled in sorted((vendor / "auto").rglob("*.xs.dll")):
+        folder = compiled.parent.relative_to(vendor / "auto")
+        module = folder.with_suffix(".pm")
+        if not (library / module).is_file() or not (vendor / module).is_file():
+            continue
+        print(f"restoring {module.with_suffix('').as_posix().replace('/', '::')}", flush=True)
+        shutil.copy(vendor / module, library / module)
+        (library / "auto" / folder).mkdir(parents=True, exist_ok=True)
+        shutil.copy(compiled, library / "auto" / folder)
 
 
 def build_modules(modules: list, perl: Path, toolchain: list[Path], work: Path, package: Path, cache: Path) -> None:
