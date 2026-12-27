@@ -101,6 +101,36 @@ class Engine:
         self.log.close()
 
 
+def processes_of(package: Path) -> list[str]:
+    """Return the commands of the running processes that name a package."""
+    if Path("/proc/self").exists():
+        # Not `ps`: the one of Alpine cuts long commands.
+        commands = []
+        for file in Path("/proc").glob("[0-9]*/cmdline"):
+            try:
+                commands.append(file.read_bytes().replace(b"\0", b" ").decode(errors="replace"))
+            except OSError:
+                # It ended in the meantime.
+                continue
+    else:
+        listed = subprocess.run(["ps", "-axwwo", "command"], check=True, stdout=subprocess.PIPE)
+        commands = listed.stdout.decode(errors="replace").splitlines()
+    return [command for command in commands if str(package) in command]
+
+
+def check_nothing_survives(engine: Engine, package: Path) -> None:
+    """Kill a started engine without notice, as Sandpost may do, and wait for the processes it started to end."""
+    engine.start()
+    assert processes_of(package), "the running engine was not found, so this check would prove nothing"
+    engine.process.kill()
+    engine.process.wait()
+    deadline = time.monotonic() + 10
+    while left := processes_of(package):
+        assert time.monotonic() < deadline, f"still running after the engine was killed: {left}"
+        time.sleep(0.1)
+    engine.log.close()
+
+
 def run(archive: Path, folder: Path) -> None:
     """Extract an archive in a folder and run every check on it, stopping at the first that fails."""
     package, state, home = (folder / name for name in ("package", "state", "home"))
@@ -141,6 +171,11 @@ def run(archive: Path, folder: Path) -> None:
     unsupported.send({"type": "hello", "protocol": 999})
     assert step("refuses an unknown protocol", lambda: unsupported.receive(START_TIMEOUT))["type"] == "error"
     unsupported.stop()
+
+    # Windows has no simple list of commands; no engine that starts other processes has a package for it.
+    if sys.platform != "win32":
+        killed = Engine(package, state, home)
+        step("leaves nothing running when it is killed", lambda: check_nothing_survives(killed, package))
 
     if "custom_rules" in descriptor:
         custom = Engine(package, state, home, "--rules", str(fixtures / "custom-rules"))

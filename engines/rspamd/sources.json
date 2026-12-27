@@ -1,0 +1,121 @@
+{
+  "systems": [
+    "linux-arm64",
+    "linux-x86_64",
+    "macos-arm64"
+  ],
+  "tools": {
+    "ninja": {
+      "url": "https://github.com/ninja-build/ninja/archive/refs/tags/v1.13.2.tar.gz",
+      "sha256": "974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17"
+    },
+    "ragel": {
+      "url": "https://www.colm.net/files/ragel/ragel-6.11.tar.gz",
+      "sha256": "47653e376554adbb617d2f1da15394b6a163264e2410c2bff3581347a14890e3"
+    },
+    "meson": {
+      "url": "https://github.com/mesonbuild/meson/releases/download/1.13.1/meson-1.13.1.tar.gz",
+      "sha256": "5d9174368bcbd90902a8283311ac28f8d8a4aca7e0a01a8da4d547917add3cf2"
+    },
+    "packaging": {
+      "url": "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz",
+      "sha256": "c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a"
+    }
+  },
+  "libraries": {
+    "zlib": {
+      "url": "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz",
+      "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+    },
+    "openssl": {
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+    },
+    "libsodium": {
+      "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.23.tar.gz",
+      "sha256": "7a43b97568d3a6b6dbfe1ccef8f13a7a0a04d8ec06499c0353014d5bfe47adf4"
+    },
+    "pcre2": {
+      "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.bz2",
+      "sha256": "7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d"
+    },
+    "sqlite": {
+      "url": "https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz",
+      "sha256": "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"
+    },
+    "libarchive": {
+      "url": "https://www.libarchive.org/downloads/libarchive-3.8.12.tar.xz",
+      "sha256": "eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
+    },
+    "icu": {
+      "url": "https://github.com/unicode-org/icu/releases/download/release-78.3/icu4c-78.3-sources.tgz",
+      "sha256": "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0"
+    },
+    "luajit": {
+      "url": "https://github.com/LuaJIT/LuaJIT/archive/b82d612fe6d4d9901e63cb9fb9d7ddd201b03180.tar.gz",
+      "sha256": "f3d3ac2702e8fac5e7db30d8ac8092e5180113f769d6f5ae0ac88d1f79c2ae9e"
+    },
+    "libffi": {
+      "url": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz",
+      "sha256": "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
+    },
+    "glib": {
+      "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.3.tar.xz",
+      "sha256": "03210c169b2e5f122fd7e12070c7423f4fbf9139cecdeb9c6a11ef4d46773574"
+    },
+    "proxy-libintl": {
+      "url": "https://github.com/frida/proxy-libintl/archive/refs/tags/0.5.tar.gz",
+      "sha256": "f7a1cbd7579baaf575c66f9d99fb6295e9b0684a28b095967cfda17857595303"
+    }
+  },
+  "runtime": {
+    "linux-arm64": [
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_arm64.deb",
+        "sha256": "0966fc3da1a26cc57647c68b5736f791b6e7eb498173a7993f63b6c89b4ed4f5"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_arm64.deb",
+        "sha256": "6669b0c52a2e7c6af9adfdabce3ff6e286065cdfbc7b85280862b5f799daebee"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb",
+        "sha256": "1108bc87879833d6d9a145f22a4a15cddb34e065b4b5f4b97bee586adbac2851"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libatomic1_14.2.0-19_arm64.deb",
+        "sha256": "7ccff90234484bf21ae5ecb79d25b6a84b2f4038f65dd139085b2e3a937cd8dc"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_arm64.deb",
+        "sha256": "34ee90679b018c0e64234747a4c4c0ae6b7f63541115037465a8627c2dfbc594"
+      }
+    ],
+    "linux-x86_64": [
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+        "sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb",
+        "sha256": "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb",
+        "sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/libatomic1_14.2.0-19_amd64.deb",
+        "sha256": "212b399aae2f7299203d261a57e49372e09565a9a5ea971905f94a3960366c05"
+      },
+      {
+        "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb",
+        "sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6"
+      }
+    ]
+  },
+  "musl": {
+    "url": "https://musl.libc.org/releases/musl-1.2.5.tar.gz",
+    "sha256": "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4"
+  }
+}

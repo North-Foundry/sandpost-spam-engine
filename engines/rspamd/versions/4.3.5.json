@@ -1,0 +1,7 @@
+{
+  "revision": 1,
+  "rspamd": {
+    "url": "https://github.com/rspamd/rspamd/archive/refs/tags/4.3.5.tar.gz",
+    "sha256": "517f2b539679a016dac3b80b505f170eef8436f6fbf47ed7e90c6fe74095f668"
+  }
+}

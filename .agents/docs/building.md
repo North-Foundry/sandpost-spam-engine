@@ -28,6 +28,7 @@ For each archive that it builds:
 | `build.py` | The command, the list of engines and the list of systems |
 | `engine.py` | `Engine`: what is common to every engine |
 | `spamassassin.py` | `SpamAssassin`: what goes in its package |
+| `rspamd.py` | `Rspamd`: compiles the libraries, rspamd and our program, and makes the package independent of the system |
 | `perl.py` | `MacPerl`, `LinuxPerl`, `WindowsPerl`: how each system's Perl is arranged and compiles modules |
 | `tools.py` | Downloads, extraction, compression |
 | `published.py` | `Published`: which archives of the latest release can be reused, and their download |
@@ -45,5 +46,14 @@ people get are the ones GitHub built for that release or an earlier one, never o
   stays beside `perl`, because Perl finds its library from the program that runs. GitHub tries them in Alpine too.
 - Strawberry Perl keeps newer copies of some core modules among its extra ones, with their compiled part
   only there. `WindowsPerl` brings them back.
+- rspamd is compiled with every library it needs, from sources pinned in `sources.json`. Its versions share the
+  libraries, in `.build/rspamd/libraries-<key>`, where the key changes with their sources and with `rspamd.py`.
+  The first build takes several minutes. It fails when a file would need a library of the computer that builds, or a
+  macOS later than 15.
+- rspamd is a server of several processes. Our program in `engines/rspamd/program/` starts it on a local socket and,
+  between the two, a guard that ends it when our program is killed. `rust-toolchain.toml` pins the version of Rust,
+  which the build installs in `.build/rspamd/rustup`.
+- `Rspamd.build` compresses its archive twice, to make more than one program executable. Move this to `Engine` when a
+  change to `engine.py` already needs new revisions of every engine.
 - GitHub builds and tries the macOS archives on macOS 26, so nothing tries them on macOS 15 automatically.
 - GitHub sometimes has no macOS machine free and the job waits or fails without starting. Run it again.

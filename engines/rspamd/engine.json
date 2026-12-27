@@ -1,0 +1,15 @@
+{
+  "id": "rspamd",
+  "name": "Rspamd",
+  "protocol": 1,
+  "homepage": "https://rspamd.com/",
+  "license": "Apache-2.0",
+  "score": { "kind": "points", "spam_direction": "higher", "decimals": 1 },
+  "default_rules": { "optional": true },
+  "custom_rules": {
+    "directory": "rspamd/rules",
+    "extensions": ["conf", "lua", "map"],
+    "template": "rules-template",
+    "layers": true
+  }
+}

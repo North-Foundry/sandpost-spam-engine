@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from build import ENGINES, SYSTEMS
+from build import ENGINES, systems_of
 from engine import ROOT, versions_of
 from tools import checksum
 
@@ -22,13 +22,14 @@ def version(tag: str) -> str:
 
 
 def describe(name: str, tag: str, archives: Path) -> dict:
-    """Describe an engine and its versions, newest first. Each must have one archive for every system."""
+    """Describe an engine and its versions, newest first. Each must have one archive for every system
+    of the engine."""
     releases = []
     for number in versions_of(name):
         # The system does not matter here: only the common part of the descriptor is read.
         descriptor = ENGINES[name](number, "").describe()
         described = []
-        for system in sorted(SYSTEMS.values()):
+        for system in systems_of(name):
             archive = archives / f"{name}-{number}-{descriptor['revision']}-{system}.tar.zst"
             if not archive.is_file():
                 raise SystemExit(f"{archive.name} is missing")

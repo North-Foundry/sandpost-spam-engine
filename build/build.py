@@ -1,15 +1,17 @@
 """Build the archives of every engine and version for the system this runs on, and check them."""
 
 import argparse
+import json
 import platform
 import sys
 
-from engine import versions_of
+from engine import ROOT, versions_of
 from published import Published
+from rspamd import Rspamd
 from spamassassin import SpamAssassin
 
 #: Every engine of the repository. A release builds all of them.
-ENGINES = {engine.name: engine for engine in (SpamAssassin,)}
+ENGINES = {engine.name: engine for engine in (Rspamd, SpamAssassin)}
 #: What Python calls each supported system, and the name we give it in archives and catalog.
 SYSTEMS = {
     ("Darwin", "arm64"): "macos-arm64",
@@ -17,6 +19,12 @@ SYSTEMS = {
     ("Linux", "x86_64"): "linux-x86_64",
     ("Windows", "AMD64"): "windows-x86_64",
 }
+
+
+def systems_of(name: str) -> list[str]:
+    """Return the systems that an engine has a package for: all of them, unless its sources list some."""
+    shared = json.loads((ROOT / "engines" / name / "sources.json").read_text(encoding="utf-8"))
+    return sorted(shared.get("systems", SYSTEMS.values()))
 
 
 def main() -> None:
@@ -33,8 +41,13 @@ def main() -> None:
     system = SYSTEMS.get((platform.system(), platform.machine()))
     if system is None:
         raise SystemExit(f"unsupported system: {platform.system()} {platform.machine()}")
+    if options.engine and system not in systems_of(options.engine):
+        raise SystemExit(f"{options.engine} has no package for {system}")
     published = Published.latest() if options.reuse else None
     for name in [options.engine] if options.engine else sorted(ENGINES):
+        if system not in systems_of(name):
+            print(f"{name} has no package for {system}", flush=True)
+            continue
         for version in [options.version] if options.version else versions_of(name):
             engine = ENGINES[name](version, system)
             # A reused archive is checked too: the checks may have changed since it was published.
